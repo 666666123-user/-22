@@ -1,0 +1,34 @@
+<view class="container">
+  <!-- 方言选择器（解决选择后不显示的痛点） -->
+  <view class="dialect-picker">
+    <picker bindchange="onDialectChange" range="{{dialectList}}">
+      <view class="picker-box">
+        当前选择：{{currentDialect}}
+      </view>
+    </picker>
+  </view>
+
+  <!-- 识别结果展示区 -->
+  <view class="result-box">
+    <text class="result-text">{{resultText || '点击麦克风开始识别方言'}}</text>
+  </view>
+
+  <!-- 操作按钮区 -->
+  <view class="btn-group">
+    <button 
+      bindtap="onRecordTap"
+      type="primary"
+      class="record-btn"
+    >
+      {{isRecording ? '🛑 停止录音' : '🎤 开始录音'}}
+    </button>
+
+    <button bindtap="playVoice" class="play-btn">
+      🔊 播放方言语音
+    </button>
+
+    <button bindtap="copyText" class="copy-btn">
+      📋 复制识别结果
+    </button>
+  </view>
+</view>

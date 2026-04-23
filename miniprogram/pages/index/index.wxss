@@ -1,0 +1,131 @@
+/* pages/index/index.wxss */
+.container {
+  background: #f7f8fa;
+  min-height: 100vh;
+  padding: 0 25rpx;
+}
+
+/* 主题Banner */
+.banner {
+  background: linear-gradient(135deg, #3a7bd5, #5a9adf);
+  color: #fff;
+  padding: 50rpx 30rpx;
+  border-radius: 24rpx;
+  margin: 25rpx 0;
+  text-align: center;
+}
+
+.title {
+  font-size: 52rpx;
+  font-weight: bold;
+  margin-bottom: 10rpx;
+}
+
+.subtitle {
+  font-size: 24rpx;
+  opacity: 0.9;
+  margin-bottom: 10rpx;
+}
+
+.slogan {
+  font-size: 26rpx;
+  opacity: 0.85;
+}
+
+/* 用户栏 */
+.user-bar {
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 25rpx;
+  display: flex;
+  align-items: center;
+  margin-bottom: 30rpx;
+}
+
+.avatar {
+  width: 70rpx;
+  height: 70rpx;
+  border-radius: 50%;
+  background: #eee;
+  margin-right: 20rpx;
+}
+
+.name {
+  flex: 1;
+  font-size: 28rpx;
+  color: #333;
+}
+
+.login, .logout {
+  font-size: 26rpx;
+  padding: 8rpx 20rpx;
+  border-radius: 50rpx;
+  background: #3a7bd5;
+  color: #fff;
+  border: none;
+}
+
+/* 模块 */
+.module {
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 30rpx;
+  margin-bottom: 25rpx;
+}
+
+.module-title {
+  font-size: 32rpx;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 25rpx;
+  border-left: 8rpx solid #3a7bd5;
+  padding-left: 15rpx;
+}
+
+/* 功能宫格 */
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.item {
+  width: 47%;
+  background: #f4f7fc;
+  border-radius: 20rpx;
+  padding: 30rpx;
+  text-align: center;
+  margin-bottom: 20rpx;
+}
+
+.icon {
+  font-size: 44rpx;
+  margin-bottom: 15rpx;
+}
+
+.item text {
+  font-size: 28rpx;
+  color: #333;
+}
+
+/* 理念 */
+.idea {
+  font-size: 28rpx;
+  color: #444;
+  line-height: 1.6;
+}
+
+/* 标签 */
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15rpx;
+}
+
+.tag {
+  background: #eaf3ff;
+  color: #3a7bd5;
+  padding: 10rpx 20rpx;
+  border-radius: 50rpx;
+  font-size: 26rpx;
+}

@@ -1,0 +1,7 @@
+{
+  "name": "xfyun_tts",
+  "version": "1.0.0",
+  "description": "讯飞语音合成云函数",
+  "main": "index.js",
+  "dependencies": {}
+}

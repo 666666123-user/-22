@@ -1,0 +1,10 @@
+.container{padding:120rpx 60rpx;background:#f7f8fa;min-height:100vh}
+.title{font-size:48rpx;font-weight:bold;text-align:center;margin:60rpx 0}
+.input{height:90rpx;border-bottom:2rpx solid #eee;font-size:30rpx;margin-bottom:20rpx}
+.captcha-row{display:flex;align-items:center;justify-content:space-between;margin-top:20rpx}
+.captcha-input{width:60%;height:80rpx;border-bottom:2rpx solid #eee;font-size:30rpx}
+.captcha-box{padding:10rpx 20rpx;background:#f2f3f5;border-radius:10rpx}
+.captcha-text{font-size:32rpx;letter-spacing:4rpx;font-weight:bold;color:#333}
+.remember{display:flex;align-items:center;margin:30rpx 0}
+.login-btn{background:#4676fa;color:#fff;border-radius:50rpx;height:90rpx;margin-top:20rpx}
+.link{text-align:center;margin-top:30rpx;color:#4676fa}

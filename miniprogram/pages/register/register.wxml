@@ -1,0 +1,8 @@
+<view class="container">
+  <view class="title">用户注册</view>
+  <view class="input-box">
+    <input class="input" placeholder="账号" bindinput="setAccount"/>
+    <input class="input password" placeholder="密码" password bindinput="setPwd"/>
+  </view>
+  <button class="reg-btn" bindtap="register">注册</button>
+</view>

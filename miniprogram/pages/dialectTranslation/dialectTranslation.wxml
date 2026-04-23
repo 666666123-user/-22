@@ -1,0 +1,64 @@
+<view class="container">
+  <view class="page-header">
+    <view class="back" bindtap="goBack">←</view>
+    <view class="page-title">AI方言互译</view>
+  </view>
+
+  <view class="dialect-selector">
+    <view class="selector-title">选择方言</view>
+    <picker mode="selector" range="{{dialectList}}" bindchange="onDialectChange">
+      <view class="picker-value">
+        {{selectedDialect}}
+        <text class="picker-arrow">▼</text>
+      </view>
+    </picker>
+  </view>
+
+  <view class="translate-direction">
+    <view class="direction-item {{translateType === 'dialectToMandarin' ? 'active' : ''}}" bindtap="changeType" data-type="dialectToMandarin">
+      方言 → 普通话
+    </view>
+    <view class="switch-btn" bindtap="switchDirection">↔️</view>
+    <view class="direction-item {{translateType === 'mandarinToDialect' ? 'active' : ''}}" bindtap="changeType" data-type="mandarinToDialect">
+      普通话 → 方言
+    </view>
+  </view>
+
+  <view class="input-area">
+    <view class="input-title">
+      {{translateType === 'dialectToMandarin' ? '输入方言' : '输入普通话'}}
+      <text class="input-hint">（当前：{{selectedDialect}}）</text>
+    </view>
+    <textarea 
+      placeholder="{{translateType === 'dialectToMandarin' ? '请输入' + selectedDialect + '文本' : '请输入普通话文本'}}"
+      bindinput="inputChange"
+      value="{{inputText}}"
+      maxlength="500"
+    ></textarea>
+    <view class="word-count">{{inputText.length}}/500</view>
+  </view>
+
+  <button class="translate-btn" bindtap="translate">AI智能互译</button>
+
+  <view class="result-area" wx:if="{{translationResult}}">
+    <view class="result-header">
+      <view class="result-title">
+        {{translateType === 'dialectToMandarin' ? '普通话翻译结果' : selectedDialect + '翻译结果'}}
+      </view>
+      <view class="copy-btn" bindtap="copyResult">复制</view>
+    </view>
+    <view class="result-content">{{translationResult}}</view>
+    <button class="play-btn" bindtap="playResult" disabled="{{isPlaying}}">
+      {{isPlaying ? '播放中...' : '🔊 播放翻译结果'}}
+    </button>
+  </view>
+
+  <view class="tips-area" wx:if="{{!translationResult}}">
+    <view class="tips-title">💡 使用提示</view>
+    <view class="tips-content">
+      <text>• 支持四川方言、广东粤语、河南方言的互译\n</text>
+      <text>• 可输入常用方言词汇进行翻译\n</text>
+      <text>• 点击播放按钮可语音播放翻译结果</text>
+    </view>
+  </view>
+</view>

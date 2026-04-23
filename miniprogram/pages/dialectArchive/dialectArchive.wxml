@@ -1,0 +1,31 @@
+<!--pages/dialectArchive/dialectArchive.wxml-->
+<view class="container">
+  <view class="page-header">
+    <view class="back" bindtap="goBack">←</view>
+    <view class="page-title">方言数字档案</view>
+    <view class="add-btn" bindtap="addArchive">+ 新增</view>
+  </view>
+
+  <!-- 档案分类 -->
+  <view class="category">
+    <view class="category-item {{selectedCategory === item ? 'active' : ''}}" bindtap="selectCategory" data-category="{{item}}" wx:for="{{categoryList}}" wx:key="index">
+      {{item}}
+    </view>
+  </view>
+
+  <!-- 档案列表 -->
+  <view class="archive-list">
+    <view class="archive-item" bindtap="viewArchive" wx:for="{{archiveList}}" wx:key="index" data-index="{{index}}">
+      <image class="archive-img" src="{{item.imgUrl}}" mode="aspectFill"></image>
+      <view class="archive-info">
+        <view class="archive-title">{{item.title}}</view>
+        <view class="archive-desc">{{item.desc}}</view>
+        <view class="archive-tag">{{item.category}}</view>
+      </view>
+    </view>
+    <view class="empty" wx:if="{{archiveList.length === 0}}">
+      <view class="empty-icon">📂</view>
+      <view class="empty-text">暂无方言档案，点击右上角新增</view>
+    </view>
+  </view>
+</view>
