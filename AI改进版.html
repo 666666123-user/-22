@@ -1,0 +1,3257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI全能助手 - 方言语音服务</title>
+    <style>
+        /* ===== 全局重置 & 变量 ===== */
+        :root {
+            --primary: #5b8cf2;
+            --primary-light: #a8c4ff;
+            --primary-bg: #f0f6ff;
+            --accent: #ff8c42;
+            --text: #1a1a2e;
+            --text-light: #6b7a99;
+            --text-lighter: #a0aec0;
+            --card-bg: #ffffff;
+            --shadow: 0 4px 24px rgba(91, 140, 242, 0.12);
+            --shadow-hover: 0 8px 32px rgba(91, 140, 242, 0.2);
+            --radius-lg: 24px;
+            --radius-md: 16px;
+            --radius-sm: 12px;
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html,
+        body {
+            height: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(180deg, #e8f0ff 0%, #f5f9ff 40%, #ffffff 100%);
+        }
+
+        /* ===== 主容器 ===== */
+        .app-container {
+            max-width: 420px;
+            height: 100%;
+            margin: 0 auto;
+            background: transparent;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-bottom: var(--safe-bottom);
+        }
+
+        /* ===== 数字人区域 ===== */
+        .avatar-stage {
+            width: 100%;
+            height: 260px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin-top: 8px;
+        }
+        .avatar-wrap {
+            width: 180px;
+            height: 180px;
+            position: relative;
+        }
+        .avatar-status {
+            position: absolute;
+            bottom: 4px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            padding: 5px 14px;
+            font-size: 12px;
+            color: var(--text-light);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            white-space: nowrap;
+            backdrop-filter: blur(4px);
+            z-index: 10;
+        }
+        .avatar-status .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .dot.idle {
+            background: #cbd5e1;
+        }
+        .dot.speaking {
+            background: #22c55e;
+            animation: pulse 0.6s infinite;
+        }
+        .dot.listening {
+            background: #f59e0b;
+            animation: pulse 0.8s infinite;
+        }
+        .dot.synth {
+            background: #3b82f6;
+            animation: pulse 0.8s infinite;
+        }
+        .dot.success {
+            background: #22c55e;
+        }
+        .dot.error {
+            background: #ef4444;
+        }
+        .dot.connecting {
+            background: #f59e0b;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        .avatar-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .avatar-canvas.mini {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ===== 标题 ===== */
+        .hero {
+            text-align: center;
+            padding: 10px 20px 8px;
+            flex-shrink: 0;
+        }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 14px;
+            background: rgba(91, 140, 242, 0.1);
+            border-radius: 20px;
+            font-size: 12px;
+            color: var(--primary);
+            margin-bottom: 6px;
+        }
+        .hero h1 {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--text);
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+        .hero h1 em {
+            font-style: normal;
+            background: linear-gradient(135deg, var(--primary) 0%, #7c3aed 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero .subtitle {
+            font-size: 13px;
+            color: var(--text-light);
+        }
+
+        /* ===== 功能卡片 ===== */
+        .features-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding: 0 16px 12px;
+            flex-shrink: 0;
+        }
+        .feature-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            padding: 14px 10px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            transition: all 0.25s;
+            cursor: pointer;
+            border: 1px solid rgba(91, 140, 242, 0.06);
+        }
+        .feature-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+            border-color: rgba(91, 140, 242, 0.15);
+        }
+        .feature-card:active {
+            transform: scale(0.97);
+        }
+        .feature-card .icon-box {
+            width: 44px;
+            height: 44px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            margin: 0 auto 8px;
+        }
+        .feature-card h3 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 3px;
+        }
+        .feature-card p {
+            font-size: 11px;
+            color: var(--text-lighter);
+            line-height: 1.4;
+        }
+        .fc-asr .icon-box {
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+        }
+        .fc-tts .icon-box {
+            background: linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%);
+        }
+        .fc-trans .icon-box {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+        }
+        .fc-archive .icon-box {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+        }
+
+        .bottom-slogan {
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-lighter);
+            padding: 0 16px 16px;
+            flex-shrink: 0;
+        }
+
+        /* ===== 页面覆盖层 ===== */
+        .page-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: linear-gradient(180deg, #e8f0ff 0%, #f5f9ff 30%, #ffffff 100%);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .page-overlay.active {
+            display: flex;
+        }
+        .page-header {
+            display: flex;
+            align-items: center;
+            padding: 14px 16px;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+            flex-shrink: 0;
+            gap: 8px;
+        }
+        .page-header .back-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: #f0f2f8;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: background 0.2s;
+        }
+        .page-header .back-btn:hover {
+            background: #e2e6f0;
+        }
+        .page-header .header-avatar {
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .page-header .header-avatar .avatar-wrap.mini {
+            width: 44px;
+            height: 44px;
+        }
+        .page-header h2 {
+            flex: 1;
+            text-align: center;
+            font-size: 17px;
+            font-weight: 600;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .page-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 16px 24px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* ===== 通用卡片 ===== */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            padding: 18px;
+            margin-bottom: 12px;
+            box-shadow: var(--shadow);
+        }
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .input-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .input-row .input-group {
+            flex: 1;
+            min-width: 100px;
+        }
+        .input-group label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-light);
+            margin-bottom: 4px;
+        }
+        .input-group input,
+        .input-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 13px;
+            color: var(--text);
+            background: #fff;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .input-group input:focus,
+        .input-group select:focus {
+            border-color: var(--primary);
+        }
+        .input-group input[type="password"] {
+            font-family: monospace;
+            letter-spacing: 1px;
+        }
+        .styled-textarea {
+            width: 100%;
+            min-height: 100px;
+            padding: 12px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 14px;
+            color: var(--text);
+            line-height: 1.7;
+            resize: none;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+        .styled-textarea:focus {
+            border-color: var(--primary);
+        }
+        .char-count {
+            text-align: right;
+            font-size: 12px;
+            color: var(--text-lighter);
+            margin-top: 4px;
+        }
+
+        .slider-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .slider-wrap label {
+            width: 40px;
+            font-size: 13px;
+            color: var(--text);
+            flex-shrink: 0;
+            text-align: right;
+        }
+        .slider-wrap input[type="range"] {
+            flex: 1;
+            height: 5px;
+            -webkit-appearance: none;
+            background: #e2e8f0;
+            border-radius: 3px;
+            outline: none;
+        }
+        .slider-wrap input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(91, 140, 242, 0.3);
+        }
+        .slider-wrap .val {
+            width: 28px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--primary);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            flex: 1;
+            padding: 12px 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            min-width: 60px;
+        }
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, #7c3aed 100%);
+            color: #fff;
+        }
+        .btn-primary:hover:not(:disabled) {
+            box-shadow: 0 4px 16px rgba(91, 140, 242, 0.35);
+            transform: translateY(-1px);
+        }
+        .btn-outline {
+            background: #fff;
+            color: var(--text);
+            border: 1.5px solid #e2e8f0;
+        }
+        .btn-outline:hover:not(:disabled) {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        .btn-danger-outline {
+            background: #fff;
+            color: #e74c3c;
+            border: 1.5px solid #e74c3c;
+        }
+        .btn-danger-outline:hover:not(:disabled) {
+            background: #fef2f2;
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            color: #fff;
+        }
+        .btn-success:hover:not(:disabled) {
+            box-shadow: 0 4px 16px rgba(34, 197, 94, 0.35);
+            transform: translateY(-1px);
+        }
+        .btn-warning {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: #fff;
+        }
+        .btn-warning:hover:not(:disabled) {
+            box-shadow: 0 4px 16px rgba(245, 158, 11, 0.35);
+            transform: translateY(-1px);
+        }
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+            flex: 0 0 auto;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            background: #f8fafc;
+            border-radius: 20px;
+            font-size: 13px;
+            color: var(--text-light);
+            margin-top: 10px;
+        }
+        .status-pill .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        /* ===== 录音按钮 ===== */
+        .record-btn {
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            border: 3px solid #e2e8f0;
+            background: #fff;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 14px;
+            color: var(--text);
+            outline: none;
+            margin: 0 auto;
+        }
+        .record-btn:hover {
+            border-color: var(--primary);
+            box-shadow: 0 4px 20px rgba(91, 140, 242, 0.2);
+        }
+        .record-btn.recording {
+            border-color: #ef4444;
+            background: #fef2f2;
+            box-shadow: 0 4px 24px rgba(239, 68, 68, 0.3);
+            animation: recordPulse 1.5s infinite;
+        }
+        .record-btn.recording .record-icon {
+            animation: recordBlink 0.8s infinite;
+        }
+        @keyframes recordPulse {
+            0%,
+            100% {
+                box-shadow: 0 4px 24px rgba(239, 68, 68, 0.2);
+            }
+            50% {
+                box-shadow: 0 4px 36px rgba(239, 68, 68, 0.45);
+            }
+        }
+        @keyframes recordBlink {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        /* ===== ASR 结果区 ===== */
+        .asr-result-box {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 14px;
+            min-height: 80px;
+            margin-top: 12px;
+        }
+        .asr-result-label {
+            font-size: 12px;
+            color: var(--text-lighter);
+            margin-bottom: 8px;
+        }
+        .asr-result-text {
+            font-size: 15px;
+            color: var(--text);
+            line-height: 1.7;
+            word-break: break-all;
+            min-height: 22px;
+        }
+        .asr-interim {
+            font-size: 14px;
+            color: var(--primary);
+            line-height: 1.6;
+            margin-top: 4px;
+            word-break: break-all;
+            opacity: 0.7;
+            font-style: italic;
+        }
+        .asr-live {
+            font-size: 12px;
+            color: #ef4444;
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .asr-live .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ef4444;
+            animation: pulse 0.8s infinite;
+        }
+
+        /* ===== 历史列表 ===== */
+        .history-list {
+            max-height: 180px;
+            overflow-y: auto;
+        }
+        .history-item {
+            background: #f8fafc;
+            padding: 10px 14px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: var(--text);
+            line-height: 1.5;
+            cursor: pointer;
+            border-left: 3px solid var(--primary);
+            transition: background 0.2s;
+        }
+        .history-item:hover {
+            background: #eef1ff;
+        }
+        .history-item .time {
+            font-size: 11px;
+            color: var(--text-lighter);
+            margin-bottom: 2px;
+        }
+        .history-empty {
+            text-align: center;
+            padding: 20px;
+            color: var(--text-lighter);
+            font-size: 13px;
+        }
+
+        /* ===== 调值曲线 ===== */
+        .tone-chart-wrap {
+            margin-top: 12px;
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 12px;
+            position: relative;
+        }
+        .tone-chart-wrap canvas {
+            width: 100%;
+            height: 120px;
+            display: block;
+            border-radius: 8px;
+        }
+        .tone-legend {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 8px;
+            font-size: 12px;
+            color: var(--text-light);
+            flex-wrap: wrap;
+        }
+        .tone-legend span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .tone-legend .dot-color {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        /* ===== 方言导师对话 ===== */
+        .chat-box {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 8px;
+        }
+        .chat-msg {
+            padding: 8px 12px;
+            margin-bottom: 6px;
+            border-radius: 10px;
+            font-size: 14px;
+            line-height: 1.6;
+            max-width: 85%;
+        }
+        .chat-msg.user {
+            background: var(--primary);
+            color: #fff;
+            margin-left: auto;
+            border-bottom-right-radius: 2px;
+        }
+        .chat-msg.assistant {
+            background: #eef1ff;
+            color: var(--text);
+            margin-right: auto;
+            border-bottom-left-radius: 2px;
+        }
+        .chat-msg .role-label {
+            font-size: 11px;
+            opacity: 0.6;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        /* ===== 滚动条美化 ===== */
+        .page-body::-webkit-scrollbar,
+        .history-list::-webkit-scrollbar,
+        .chat-box::-webkit-scrollbar {
+            width: 4px;
+        }
+        .page-body::-webkit-scrollbar-thumb,
+        .history-list::-webkit-scrollbar-thumb,
+        .chat-box::-webkit-scrollbar-thumb {
+            background: rgba(91, 140, 242, 0.2);
+            border-radius: 2px;
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 380px) {
+            .hero h1 {
+                font-size: 20px;
+            }
+            .feature-card {
+                padding: 10px 6px;
+            }
+            .feature-card .icon-box {
+                width: 36px;
+                height: 36px;
+                font-size: 18px;
+            }
+            .feature-card h3 {
+                font-size: 12px;
+            }
+            .record-btn {
+                width: 100px;
+                height: 100px;
+            }
+            .record-btn .record-icon {
+                font-size: 28px !important;
+            }
+        }
+        @media (min-width: 600px) {
+            .app-container {
+                border-left: 1px solid rgba(91, 140, 242, 0.08);
+                border-right: 1px solid rgba(91, 140, 242, 0.08);
+            }
+        }
+
+        /* ===== 工具类 ===== */
+        .hidden {
+            display: none !important;
+        }
+        .flex-center {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .gap-8 {
+            gap: 8px;
+        }
+        .mt-8 {
+            margin-top: 8px;
+        }
+        .mt-12 {
+            margin-top: 12px;
+        }
+        .mb-8 {
+            margin-bottom: 8px;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .text-sm {
+            font-size: 13px;
+            color: var(--text-light);
+        }
+        .w-full {
+            width: 100%;
+        }
+
+        /* ===== 新增：互译 & 档案专用样式 ===== */
+        .lang-swap-btn {
+            background: #f0f2f8;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+            flex-shrink: 0;
+            align-self: center;
+            margin-top: 18px;
+        }
+        .lang-swap-btn:hover {
+            background: #e2e6f0;
+            transform: rotate(180deg);
+        }
+
+        .trans-result-box {
+            background: linear-gradient(135deg, #f0f6ff 0%, #fafcff 100%);
+            border-radius: 12px;
+            padding: 16px;
+            min-height: 60px;
+            border: 1px solid rgba(91, 140, 242, 0.12);
+            position: relative;
+        }
+        .trans-result-box .direction-label {
+            font-size: 12px;
+            color: var(--text-lighter);
+            margin-bottom: 6px;
+        }
+        .trans-result-box .result-text {
+            font-size: 16px;
+            color: var(--text);
+            line-height: 1.8;
+            font-weight: 500;
+        }
+        .trans-result-box .result-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 10px;
+            justify-content: flex-end;
+        }
+        .trans-result-box .result-actions button {
+            padding: 4px 12px;
+            font-size: 12px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(91, 140, 242, 0.08);
+            color: var(--primary);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .trans-result-box .result-actions button:hover {
+            background: rgba(91, 140, 242, 0.18);
+        }
+
+        .quick-phrases {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .quick-phrases button {
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            font-size: 12px;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .quick-phrases button:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: #f0f6ff;
+        }
+
+        /* 档案统计卡片 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .stats-grid .stat-item {
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 10px 6px;
+            text-align: center;
+        }
+        .stats-grid .stat-item .num {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+        .stats-grid .stat-item .label {
+            font-size: 10px;
+            color: var(--text-lighter);
+            margin-top: 2px;
+        }
+
+        .filter-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+        .filter-tabs button {
+            padding: 4px 14px;
+            border-radius: 20px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            font-size: 12px;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .filter-tabs button.active {
+            border-color: var(--primary);
+            background: var(--primary);
+            color: #fff;
+        }
+        .filter-tabs button:hover:not(.active) {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .corpus-item {
+            padding: 10px 14px;
+            background: #f8fafc;
+            border-radius: 10px;
+            margin-bottom: 6px;
+            border-left: 3px solid var(--primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .corpus-item .info {
+            flex: 1;
+        }
+        .corpus-item .info .dialect-tag {
+            font-size: 11px;
+            color: var(--primary);
+            background: rgba(91, 140, 242, 0.1);
+            padding: 0 8px;
+            border-radius: 12px;
+            display: inline-block;
+        }
+        .corpus-item .info .main-text {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text);
+        }
+        .corpus-item .info .trans-text {
+            font-size: 12px;
+            color: var(--text-light);
+        }
+        .corpus-item .actions {
+            display: flex;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+        .corpus-item .actions button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 2px 4px;
+            transition: 0.2s;
+        }
+        .corpus-item .actions button:hover {
+            transform: scale(1.2);
+        }
+        .corpus-item .actions .fav-btn.faved {
+            color: #f59e0b;
+        }
+
+        .study-mode {
+            background: #f0f6ff;
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            margin-top: 8px;
+        }
+        .study-mode .study-question {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+        .study-mode .study-answer {
+            font-size: 15px;
+            color: var(--primary);
+            margin-bottom: 10px;
+            min-height: 24px;
+        }
+        .study-mode .study-hint {
+            font-size: 12px;
+            color: var(--text-lighter);
+        }
+
+        .tutor-quick-qs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 6px;
+        }
+        .tutor-quick-qs button {
+            padding: 3px 10px;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            font-size: 11px;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .tutor-quick-qs button:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        /* 导出按钮 */
+        .export-btn {
+            padding: 6px 16px;
+            border-radius: 20px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            font-size: 12px;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .export-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 24px 12px;
+            color: var(--text-lighter);
+            font-size: 13px;
+        }
+        .empty-state .icon {
+            font-size: 32px;
+            display: block;
+            margin-bottom: 8px;
+        }
+    </style>
+    <!-- Three.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js">
+    </script>
+</head>
+<body>
+
+    <!-- ============================================================ -->
+    <!-- 主界面 -->
+    <!-- ============================================================ -->
+    <div class="app-container">
+        <!-- 3D 数字人 -->
+        <div class="avatar-stage" id="avatarStage">
+            <div class="avatar-wrap" id="avatarWrap">
+                <canvas class="avatar-canvas" id="avatarCanvas"></canvas>
+            </div>
+            <div class="avatar-status" id="avatarStatus">
+                <span class="dot idle" id="avatarStatusDot"></span>
+                <span id="avatarStatusText">待命中</span>
+            </div>
+        </div>
+
+        <!-- 标题 -->
+        <div class="hero">
+            <div class="hero-badge"><span>✨</span> 方言文化数字化</div>
+            <h1>AI<em>全能助手</em></h1>
+            <p class="subtitle">让工作和生活更简单</p>
+        </div>
+
+        <!-- 功能卡片 -->
+        <div class="features-grid">
+            <div class="feature-card fc-asr" onclick="openPage('pageASR')">
+                <div class="icon-box">🎤</div>
+                <h3>AI语音识别</h3>
+                <p>实时语音转文字<br>支持多种方言</p>
+            </div>
+            <div class="feature-card fc-tts" onclick="openPage('pageTTS')">
+                <div class="icon-box">🔊</div>
+                <h3>AI语音合成</h3>
+                <p>文字转语音<br>多种发音人可选</p>
+            </div>
+            <div class="feature-card fc-trans" onclick="openPage('pageTrans')">
+                <div class="icon-box">🌐</div>
+                <h3>方言互译</h3>
+                <p>方言与普通话<br>实时互译</p>
+            </div>
+            <div class="feature-card fc-archive" onclick="openPage('pageArchive')">
+                <div class="icon-box">📚</div>
+                <h3>方言数字档案</h3>
+                <p>方言语音存档<br>文化传承保护</p>
+            </div>
+        </div>
+
+        <div class="bottom-slogan">基于科大讯飞 AI 开放平台 · 方言文化数字化传承</div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 页面：语音合成 (TTS) — 保持不变 -->
+    <!-- ============================================================ -->
+    <div class="page-overlay" id="pageTTS">
+        <div class="page-header">
+            <button class="back-btn" onclick="closePage('pageTTS')">←</button>
+            <div class="header-avatar">
+                <div class="avatar-wrap mini">
+                    <canvas class="avatar-canvas mini" id="avatarCanvas2"></canvas>
+                </div>
+            </div>
+            <h2>🎙️ AI 语音合成</h2>
+        </div>
+        <div class="page-body">
+            <!-- API 配置 -->
+            <div class="card">
+                <div class="card-title">🔐 API 配置</div>
+                <div class="input-row">
+                    <div class="input-group"><label>APPID</label><input type="text" id="appId" value="f491fee0" placeholder="APPID"></div>
+                    <div class="input-group"><label>APIKey</label><input type="password" id="apiKey" value="fefcfa4c6b43dacf763fa73972ede1dd" placeholder="APIKey"></div>
+                    <div class="input-group"><label>APISecret</label><input type="password" id="apiSecret" value="ODYwZTIwMDcxN2Y5ZjJiYmQ1OWZjNGRi" placeholder="APISecret"></div>
+                </div>
+                <div style="margin-top:8px;font-size:12px;color:var(--text-lighter);">
+                    ⚡ 使用 WebSocket 直连讯飞 API，请确保密钥正确
+                </div>
+            </div>
+
+            <!-- 合成文本 -->
+            <div class="card">
+                <div class="card-title">📝 合成文本</div>
+                <textarea id="textInput" class="styled-textarea" placeholder="请输入要合成语音的文本内容（支持普通话、粤语、四川话等，不超过2000字）"></textarea>
+                <div class="char-count" id="charCount">0 / 2000 字</div>
+            </div>
+
+            <!-- 声音参数 -->
+            <div class="card">
+                <div class="card-title">🎛️ 声音参数</div>
+                <div class="input-row" style="margin-bottom:14px;">
+                    <div class="input-group">
+                        <label>发音人</label>
+                        <select id="voiceSelect">
+                            <optgroup label="── 普通话 ──">
+                                <option value="xiaoyan">小燕 - 亲和女声</option>
+                                <option value="xiaoyu">小宇 - 沉稳男声</option>
+                                <option value="xiaoxin">小新 - 萌趣男童</option>
+                            </optgroup>
+                            <optgroup label="── 方言 ──">
+                                <option value="xiaorong">四川话 - 小蓉（女声）</option>
+                                <option value="xiaoqian">东北话 - 小倩（女声）</option>
+                                <option value="xiaomei">粤语 - 小梅（女声）</option>
+                                <option value="xiaokun">河南话 - 小坤（男声）</option>
+                            </optgroup>
+                            <optgroup label="── 英文 ──">
+                                <option value="catherine">Catherine - 美式女声</option>
+                                <option value="henry">Henry - 美式男声</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>音频格式</label>
+                        <select id="formatSelect">
+                            <option value="lame">MP3（兼容性好）</option>
+                            <option value="raw">PCM（无损）</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="slider-wrap"><label>语速</label><input type="range" id="speed" min="0" max="100" value="50" oninput="updateSlider('speed')"><span class="val" id="speedVal">50</span></div>
+                <div class="slider-wrap"><label>音量</label><input type="range" id="volume" min="0" max="100" value="50" oninput="updateSlider('volume')"><span class="val" id="volumeVal">50</span></div>
+                <div class="slider-wrap"><label>音高</label><input type="range" id="pitch" min="0" max="100" value="50" oninput="updateSlider('pitch')"><span class="val" id="pitchVal">50</span></div>
+                <div class="input-row" style="margin-top:8px;">
+                    <div class="input-group"><label>方言风格</label><select id="ttsStyle"><option value="">无</option><option value="sichuan">四川话</option><option value="dongbei">东北话</option><option value="tianjin">天津话</option><option value="hefei">合肥话</option><option value="cantonese">粤语</option></select></div>
+                    <div class="input-group"><label>英文发音</label><select id="reg"><option value="0">自动判断</option><option value="1">按字母</option><option value="2">智能+字母兜底</option></select></div>
+                    <div class="input-group"><label>数字发音</label><select id="rdn"><option value="0">自动判断</option><option value="1">完全数值</option><option value="2">完全字符串</option><option value="3">字符串优先</option></select></div>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-primary" id="btnStart" onclick="startTTS()">🎙️ 开始合成</button>
+                <button class="btn btn-danger-outline" id="btnStop" onclick="stopTTS()" disabled>⏹ 停止</button>
+                <button class="btn btn-outline" id="btnDownload" onclick="downloadAudio()" disabled>💾 下载</button>
+            </div>
+            <div class="status-pill" id="ttsStatus"><span class="dot idle" id="ttsDot"></span><span id="ttsStatusText">就绪，请输入文本</span></div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 页面：语音识别 (ASR) — 保持不变 -->
+    <!-- ============================================================ -->
+    <div class="page-overlay" id="pageASR">
+        <div class="page-header">
+            <button class="back-btn" onclick="closePage('pageASR')">←</button>
+            <div class="header-avatar">
+                <div class="avatar-wrap mini">
+                    <canvas class="avatar-canvas mini" id="avatarCanvas3"></canvas>
+                </div>
+            </div>
+            <h2>🎤 AI 语音识别</h2>
+        </div>
+        <div class="page-body">
+            <!-- 录音按钮 -->
+            <div class="card" style="text-align:center;padding-top:24px;">
+                <button class="record-btn" id="btnRecord" onclick="toggleRecord()">
+                    <span class="record-icon" style="font-size:36px;">🎤</span>
+                    <span id="recordLabel" style="font-size:14px;">点击开始录音</span>
+                </button>
+                <p style="font-size:13px;color:var(--text-light);margin-top:12px;">支持普通话、粤语、四川话、东北话等方言实时识别</p>
+            </div>
+
+            <!-- 识别设置 -->
+            <div class="card">
+                <div class="card-title">⚙️ 识别设置</div>
+                <div class="input-row">
+                    <div class="input-group">
+                        <label>识别语种/方言</label>
+                        <select id="asrLanguage">
+                            <optgroup label="── 普通话 ──"><option value="mandarin" selected>普通话</option></optgroup>
+                            <optgroup label="── 方言 ──">
+                                <option value="cantonese">粤语</option>
+                                <option value="lmz-sichuan">四川话</option>
+                                <option value="lmz-dongbei">东北话</option>
+                                <option value="lmz-henan">河南话</option>
+                                <option value="lmz-hunan">湖南话</option>
+                                <option value="lmz-shanxi">陕西话</option>
+                                <option value="lmz-minnan">闽南语</option>
+                            </optgroup>
+                            <optgroup label="── 英文 ──"><option value="en_us">英文</option></optgroup>
+                        </select>
+                    </div>
+                    <div class="input-group"><label>标点符号</label><select id="asrPtt"><option value="1">开启</option><option value="0">关闭</option></select></div>
+                </div>
+                <div style="margin-top:10px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);">
+                    <input type="checkbox" id="asrDwa" checked style="width:16px;height:16px;"><label for="asrDwa">动态修正（实时优化已识别的文本）</label>
+                </div>
+            </div>
+
+            <!-- 识别结果 -->
+            <div class="card">
+                <div class="card-title">📄 实时识别结果</div>
+                <div class="asr-result-box">
+                    <div class="asr-result-text" id="asrResultText" style="color:var(--text-lighter);">点击上方按钮开始录音，语音将实时转写为文字...</div>
+                    <div class="asr-interim" id="asrInterimText"></div>
+                    <div class="asr-live" id="asrLiveStatus"></div>
+                </div>
+            </div>
+
+            <!-- 识别历史 -->
+            <div class="card">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                    <div class="card-title" style="margin-bottom:0;">📋 识别历史</div>
+                    <button class="btn btn-outline" style="flex:unset;padding:6px 12px;font-size:12px;" onclick="clearAsrHistory()" id="btnClearHistory" disabled>清空</button>
+                </div>
+                <div class="history-list" id="asrHistory"><div class="history-empty">暂无识别记录</div></div>
+            </div>
+
+            <!-- 调值曲线 -->
+            <div class="card" id="toneEvalCard">
+                <div class="card-title">📈 调值曲线分析 <span style="font-size:12px;font-weight:400;color:var(--text-light);">（语音评测）</span></div>
+                <div style="font-size:13px;color:var(--text-light);margin-bottom:8px;">
+                    对识别结果进行声调分析，帮助您矫正发音
+                </div>
+                <button class="btn btn-primary" id="btnToneEval" onclick="evalTone()" disabled>🎯 分析声调</button>
+                <div class="tone-chart-wrap hidden" id="toneChartWrap">
+                    <canvas id="toneChartCanvas"></canvas>
+                    <div class="tone-legend" id="toneLegend">
+                        <span><span class="dot-color" style="background:#5b8cf2;"></span> 标准调值</span>
+                        <span><span class="dot-color" style="background:#ff8c42;"></span> 您的发音</span>
+                    </div>
+                </div>
+                <div id="toneResultText" style="font-size:13px;color:var(--text-light);margin-top:8px;"></div>
+            </div>
+
+            <div class="status-pill" id="asrStatus"><span class="dot idle" id="asrDot"></span><span id="asrStatusText">就绪，点击录音按钮开始</span></div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 页面：方言互译 (Trans) — 增强版 -->
+    <!-- ============================================================ -->
+    <div class="page-overlay" id="pageTrans">
+        <div class="page-header">
+            <button class="back-btn" onclick="closePage('pageTrans')">←</button>
+            <h2>🌐 方言互译</h2>
+        </div>
+        <div class="page-body">
+            <!-- 翻译设置 -->
+            <div class="card">
+                <div class="card-title">🔤 翻译设置</div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <div style="flex:1;min-width:80px;">
+                        <label style="font-size:12px;color:var(--text-light);display:block;margin-bottom:4px;">源语言</label>
+                        <select id="transSrc" style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;background:#fff;outline:none;">
+                            <option value="zh">普通话</option>
+                            <option value="yue">粤语</option>
+                            <option value="sichuan">四川话</option>
+                            <option value="dongbei">东北话</option>
+                            <option value="henan">河南话</option>
+                            <option value="hunan">湖南话</option>
+                        </select>
+                    </div>
+                    <button class="lang-swap-btn" onclick="swapLanguages()" title="交换语言">⇄</button>
+                    <div style="flex:1;min-width:80px;">
+                        <label style="font-size:12px;color:var(--text-light);display:block;margin-bottom:4px;">目标语言</label>
+                        <select id="transTgt" style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;background:#fff;outline:none;">
+                            <option value="zh">普通话</option>
+                            <option value="yue">粤语</option>
+                            <option value="sichuan">四川话</option>
+                            <option value="dongbei">东北话</option>
+                            <option value="henan">河南话</option>
+                            <option value="hunan">湖南话</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 输入区域 -->
+            <div class="card">
+                <div class="card-title">📝 待翻译文本</div>
+                <textarea id="transInput" class="styled-textarea" placeholder="输入要翻译的方言或普通话文本..." rows="3"></textarea>
+                <!-- 常用短语快捷输入 -->
+                <div class="quick-phrases">
+                    <span style="font-size:12px;color:var(--text-lighter);">快捷：</span>
+                    <button onclick="setTransInput('你好')">你好</button>
+                    <button onclick="setTransInput('谢谢')">谢谢</button>
+                    <button onclick="setTransInput('吃饭了吗')">吃饭了吗</button>
+                    <button onclick="setTransInput('多少钱')">多少钱</button>
+                    <button onclick="setTransInput('我爱你')">我爱你</button>
+                    <button onclick="setTransInput('明天见')">明天见</button>
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="doTranslate()">🔄 翻译</button>
+                    <button class="btn btn-outline" onclick="document.getElementById('transInput').value='';clearTransResult();">清空</button>
+                </div>
+            </div>
+
+            <!-- 翻译结果 -->
+            <div class="card">
+                <div class="card-title">📄 翻译结果</div>
+                <div class="trans-result-box" id="transResultBox">
+                    <div class="direction-label" id="transDirection">—</div>
+                    <div class="result-text" id="transResultText" style="color:var(--text-lighter);">等待翻译...</div>
+                    <div class="result-actions">
+                        <button onclick="copyTransResult()" id="transCopyBtn" disabled>📋 复制</button>
+                        <button onclick="speakTransResult()" id="transSpeakBtn" disabled>🔊 朗读</button>
+                    </div>
+                </div>
+                <div class="status-pill" id="transStatus"><span class="dot idle" id="transDot"></span><span id="transStatusText">就绪</span></div>
+            </div>
+
+            <!-- 翻译历史 -->
+            <div class="card">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                    <div class="card-title" style="margin-bottom:0;">📋 翻译历史</div>
+                    <button class="btn btn-outline" style="flex:unset;padding:6px 12px;font-size:12px;" onclick="clearTransHistory()" id="btnClearTransHist" disabled>清空</button>
+                </div>
+                <div class="history-list" id="transHistory"><div class="history-empty">暂无翻译记录</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- 页面：方言数字档案 (Archive) — 增强版 -->
+    <!-- ============================================================ -->
+    <div class="page-overlay" id="pageArchive">
+        <div class="page-header">
+            <button class="back-btn" onclick="closePage('pageArchive')">←</button>
+            <h2>📚 方言数字档案</h2>
+        </div>
+        <div class="page-body">
+            <!-- 统计卡片 -->
+            <div class="card" style="padding:14px 16px;">
+                <div class="stats-grid" id="statsGrid">
+                    <div class="stat-item"><div class="num" id="statTotal">0</div><div class="label">总语料</div></div>
+                    <div class="stat-item"><div class="num" id="statYue">0</div><div class="label">粤语</div></div>
+                    <div class="stat-item"><div class="num" id="statSichuan">0</div><div class="label">四川话</div></div>
+                    <div class="stat-item"><div class="num" id="statDongbei">0</div><div class="label">东北话</div></div>
+                    <div class="stat-item"><div class="num" id="statHenan">0</div><div class="label">河南话</div></div>
+                    <div class="stat-item"><div class="num" id="statHunan">0</div><div class="label">湖南话</div></div>
+                </div>
+            </div>
+
+            <!-- 上传语料 -->
+            <div class="card">
+                <div class="card-title">📤 上传语料</div>
+                <div class="input-row">
+                    <div class="input-group">
+                        <label>方言种类</label>
+                        <select id="archiveDialect">
+                            <option value="yue">粤语</option>
+                            <option value="sichuan">四川话</option>
+                            <option value="dongbei">东北话</option>
+                            <option value="henan">河南话</option>
+                            <option value="hunan">湖南话</option>
+                            <option value="shanxi">陕西话</option>
+                            <option value="minnan">闽南语</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>标签</label>
+                        <input type="text" id="archiveTag" placeholder="如：日常、俚语、谚语">
+                    </div>
+                </div>
+                <div class="input-row" style="margin-top:8px;">
+                    <div class="input-group" style="flex:2;">
+                        <label>方言文本</label>
+                        <input type="text" id="archiveText" placeholder="输入方言句子" style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;">
+                    </div>
+                    <div class="input-group" style="flex:2;">
+                        <label>普通话对照</label>
+                        <input type="text" id="archiveTrans" placeholder="对应的普通话翻译" style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;">
+                    </div>
+                </div>
+                <div class="btn-group" style="margin-top:12px;">
+                    <button class="btn btn-success" onclick="uploadCorpus()">📤 上传语料</button>
+                    <button class="btn btn-warning" onclick="voteCorpus()">👍 投票（随机）</button>
+                    <button class="btn btn-outline" onclick="exportCorpus()" style="flex:0 0 auto;">📥 导出</button>
+                </div>
+                <div id="archiveStatus" style="margin-top:8px;font-size:13px;color:var(--text-light);"></div>
+            </div>
+
+            <!-- 语料库列表 + 筛选 -->
+            <div class="card">
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+                    <div class="card-title" style="margin-bottom:0;">📋 语料库</div>
+                    <div class="filter-tabs" id="filterTabs">
+                        <button class="active" data-filter="all" onclick="filterCorpus('all')">全部</button>
+                        <button data-filter="yue" onclick="filterCorpus('yue')">粤语</button>
+                        <button data-filter="sichuan" onclick="filterCorpus('sichuan')">四川话</button>
+                        <button data-filter="dongbei" onclick="filterCorpus('dongbei')">东北话</button>
+                        <button data-filter="henan" onclick="filterCorpus('henan')">河南话</button>
+                        <button data-filter="hunan" onclick="filterCorpus('hunan')">湖南话</button>
+                    </div>
+                </div>
+                <div id="corpusList" style="max-height:240px;overflow-y:auto;">
+                    <div class="history-empty">暂无语料，点击上方上传</div>
+                </div>
+            </div>
+
+            <!-- 学习模式 -->
+            <div class="card">
+                <div class="card-title">📖 学习模式 <span style="font-size:12px;font-weight:400;color:var(--text-light);">（随机闪卡）</span></div>
+                <div class="study-mode" id="studyMode">
+                    <div class="study-question" id="studyQuestion">点击下方按钮开始学习</div>
+                    <div class="study-answer" id="studyAnswer" style="color:var(--text-lighter);">—</div>
+                    <div class="study-hint" id="studyHint">💡 点击「显示答案」查看普通话对照</div>
+                    <div class="btn-group" style="margin-top:10px;justify-content:center;">
+                        <button class="btn btn-primary" onclick="startStudy()" style="flex:0 0 auto;padding:8px 24px;">🎯 随机抽卡</button>
+                        <button class="btn btn-outline" onclick="revealStudyAnswer()" style="flex:0 0 auto;padding:8px 24px;">👀 显示答案</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 智能方言导师（增强） -->
+            <div class="card">
+                <div class="card-title">🤖 智能方言导师</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                    <select id="tutorDialect" style="flex:1;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;background:#fff;">
+                        <option value="yue">粤语导师</option>
+                        <option value="sichuan">四川话导师</option>
+                        <option value="dongbei">东北话导师</option>
+                        <option value="henan">河南话导师</option>
+                        <option value="hunan">湖南话导师</option>
+                    </select>
+                    <button class="btn btn-primary" onclick="talkToTutor()" style="flex:0 0 auto;padding:10px 20px;">💬 对话</button>
+                </div>
+                <!-- 快捷问题 -->
+                <div class="tutor-quick-qs">
+                    <button onclick="askTutor('你好怎么说')">你好怎么说</button>
+                    <button onclick="askTutor('谢谢怎么说')">谢谢怎么说</button>
+                    <button onclick="askTutor('我爱你怎么说')">我爱你怎么说</button>
+                    <button onclick="askTutor('吃饭了吗怎么说')">吃饭了吗</button>
+                    <button onclick="askTutor('教我一句日常用语')">教我一句日常用语</button>
+                </div>
+                <div class="chat-box" id="tutorChat">
+                    <div class="chat-msg assistant"><span class="role-label">🧑‍🏫 导师</span>你好！我是你的方言导师，想学哪种方言？</div>
+                </div>
+                <div class="input-row" style="margin-top:8px;">
+                    <input type="text" id="tutorInput" placeholder="输入你想说的话..." style="flex:1;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;outline:none;">
+                    <button class="btn btn-primary" onclick="talkToTutor()" style="flex:0 0 auto;padding:10px 16px;">发送</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- JavaScript -->
+    <!-- ============================================================ -->
+    <script>
+        // =============================================================
+        // 1. 全局配置 & 工具（保持不变）
+        // =============================================================
+        const CONFIG_KEY = 'xfyun_config';
+
+        function getConfig() {
+            try {
+                const s = localStorage.getItem(CONFIG_KEY);
+                if (s) return JSON.parse(s);
+            } catch (e) {}
+            return { appId: 'f491fee0', apiKey: 'fefcfa4c6b43dacf763fa73972ede1dd', apiSecret: 'ODYwZTIwMDcxN2Y5ZjJiYmQ1OWZjNGRi' };
+        }
+
+        function saveConfig(c) {
+            localStorage.setItem(CONFIG_KEY, JSON.stringify(c));
+        }
+
+        function readConfigFromUI() {
+            return {
+                appId: document.getElementById('appId').value.trim(),
+                apiKey: document.getElementById('apiKey').value.trim(),
+                apiSecret: document.getElementById('apiSecret').value.trim()
+            };
+        }
+
+        function saveConfigFromUI() {
+            const c = readConfigFromUI();
+            if (c.appId && c.apiKey && c.apiSecret) saveConfig(c);
+        }
+
+        function loadConfigToUI() {
+            const c = getConfig();
+            if (c.appId) document.getElementById('appId').value = c.appId;
+            if (c.apiKey) document.getElementById('apiKey').value = c.apiKey;
+            if (c.apiSecret) document.getElementById('apiSecret').value = c.apiSecret;
+        }
+
+        ['appId', 'apiKey', 'apiSecret'].forEach(id => {
+            document.getElementById(id).addEventListener('input', saveConfigFromUI);
+        });
+
+        function updateSlider(id) {
+            document.getElementById(id + 'Val').textContent = document.getElementById(id).value;
+        }
+
+        const textInput = document.getElementById('textInput');
+        const charCount = document.getElementById('charCount');
+        textInput.addEventListener('input', () => {
+            const len = textInput.value.length;
+            charCount.textContent = len + ' / 2000 字';
+            charCount.style.color = len > 2000 ? '#ef4444' : '';
+        });
+
+        function openPage(id) {
+            document.getElementById(id).classList.add('active');
+            document.body.style.overflow = 'hidden';
+            // 刷新统计
+            if (id === 'pageArchive') updateStats();
+        }
+
+        function closePage(id) {
+            document.getElementById(id).classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        async function hmacSHA256(key, data) {
+            const enc = new TextEncoder();
+            const ck = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+            const sig = await crypto.subtle.sign('HMAC', ck, enc.encode(data));
+            const b = new Uint8Array(sig);
+            let bin = '';
+            for (let i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]);
+            return btoa(bin);
+        }
+
+        async function buildAuthUrl(apiKey, apiSecret, host, path, wsBase) {
+            const date = new Date().toUTCString();
+            const reqLine = 'GET ' + path + ' HTTP/1.1';
+            const sigOri = 'host: ' + host + '\ndate: ' + date + '\n' + reqLine;
+            const sig = await hmacSHA256(apiSecret, sigOri);
+            const authOri = 'api_key="' + apiKey + '", algorithm="hmac-sha256", headers="host date request-line", signature="' +
+                sig + '"';
+            return wsBase + '?host=' + encodeURIComponent(host) + '&date=' + encodeURIComponent(date) + '&authorization=' +
+                encodeURIComponent(btoa(authOri));
+        }
+
+        // =============================================================
+        // 2. 3D 数字人系统（保持不变）
+        // =============================================================
+        const avatarWrap = document.getElementById('avatarWrap');
+        const avatarCanvas = document.getElementById('avatarCanvas');
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 10);
+        camera.position.set(0, 0.15, 5.2);
+
+        const renderer = new THREE.WebGLRenderer({ canvas: avatarCanvas, alpha: true, antialias: true });
+        renderer.setSize(360, 360, false);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+
+        const ambient = new THREE.AmbientLight(0xffffff, 0.7);
+        scene.add(ambient);
+        const key = new THREE.DirectionalLight(0xffffff, 1.0);
+        key.position.set(1.5, 2, 3);
+        scene.add(key);
+        const fill = new THREE.DirectionalLight(0x8aa4f0, 0.5);
+        fill.position.set(-1, 0.5, 0.5);
+        scene.add(fill);
+        const rim = new THREE.DirectionalLight(0xaaccff, 0.4);
+        rim.position.set(0, -0.5, -1);
+        scene.add(rim);
+
+        const charRoot = new THREE.Group();
+        scene.add(charRoot);
+
+        const headGroup = new THREE.Group();
+        charRoot.add(headGroup);
+
+        const skinMat = new THREE.MeshToonMaterial({ color: 0xfde8d8 });
+        const hairMain = new THREE.MeshToonMaterial({ color: 0x5b8cf2 });
+        const hairBack = new THREE.MeshToonMaterial({ color: 0x4f46e5 });
+        const eyeWhite = new THREE.MeshToonMaterial({ color: 0xffffff });
+        const eyePupil = new THREE.MeshToonMaterial({ color: 0x2d3748 });
+        const browMat = new THREE.MeshToonMaterial({ color: 0x7c3aed });
+        const blushM = new THREE.MeshBasicMaterial({ color: 0xf472b6, transparent: true, opacity: 0.28 });
+        const earM = new THREE.MeshToonMaterial({ color: 0xf7c6bd });
+        const bodyM = new THREE.MeshToonMaterial({ color: 0x6366f1 });
+        const collarM = new THREE.MeshToonMaterial({ color: 0x7c3aed });
+        const highlightM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const mouthIntM = new THREE.MeshToonMaterial({ color: 0x3a1010 });
+        const teethM = new THREE.MeshToonMaterial({ color: 0xfafafa });
+        const tongueM = new THREE.MeshToonMaterial({ color: 0xe06070 });
+        const upLipM = new THREE.MeshToonMaterial({ color: 0xe88a95 });
+        const loLipM = new THREE.MeshToonMaterial({ color: 0xd97582 });
+
+        const headGeo = new THREE.SphereGeometry(1.2, 32, 32);
+        headGeo.scale(1, 1.08, 0.85);
+        const head = new THREE.Mesh(headGeo, skinMat);
+        head.position.y = 0.1;
+        headGroup.add(head);
+
+        const hairBGeo = new THREE.SphereGeometry(1.26, 32, 32);
+        hairBGeo.scale(1, 1.05, 0.88);
+        headGroup.add(new THREE.Mesh(hairBGeo, hairBack)).position.y = 0.12;
+
+        const hairFGeo = new THREE.SphereGeometry(1.28, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.48);
+        hairFGeo.scale(1, 1.05, 0.88);
+        headGroup.add(new THREE.Mesh(hairFGeo, hairMain)).position.y = 0.18;
+
+        const earGeo = new THREE.SphereGeometry(0.25, 16, 16);
+        earGeo.scale(1, 1.25, 0.55);
+        const leftEar = new THREE.Mesh(earGeo, earM);
+        leftEar.position.set(-0.96, 0.08, 0);
+        headGroup.add(leftEar);
+        const rightEar = new THREE.Mesh(earGeo, earM);
+        rightEar.position.set(0.96, 0.08, 0);
+        headGroup.add(rightEar);
+
+        const leftEyeGroup = new THREE.Group();
+        leftEyeGroup.position.set(-0.35, 0.35, 0.92);
+        headGroup.add(leftEyeGroup);
+        const rightEyeGroup = new THREE.Group();
+        rightEyeGroup.position.set(0.35, 0.35, 0.92);
+        headGroup.add(rightEyeGroup);
+        const eyeWhiteGeo = new THREE.SphereGeometry(0.19, 16, 16);
+        eyeWhiteGeo.scale(1, 1.35, 0.85);
+        leftEyeGroup.add(new THREE.Mesh(eyeWhiteGeo, eyeWhite));
+        rightEyeGroup.add(new THREE.Mesh(eyeWhiteGeo, eyeWhite));
+
+        const pupilGeo = new THREE.SphereGeometry(0.1, 16, 16);
+        const leftPupil = new THREE.Mesh(pupilGeo, eyePupil);
+        leftPupil.position.set(-0.35, 0.35, 1.05);
+        headGroup.add(leftPupil);
+        const rightPupil = new THREE.Mesh(pupilGeo, eyePupil);
+        rightPupil.position.set(0.35, 0.35, 1.05);
+        headGroup.add(rightPupil);
+
+        const hlGeo = new THREE.SphereGeometry(0.05, 8, 8);
+        const leftHL = new THREE.Mesh(hlGeo, highlightM);
+        leftHL.position.set(-0.30, 0.39, 1.12);
+        headGroup.add(leftHL);
+        const rightHL = new THREE.Mesh(hlGeo, highlightM);
+        rightHL.position.set(0.40, 0.39, 1.12);
+        headGroup.add(rightHL);
+
+        const browGeo = new THREE.BoxGeometry(0.28, 0.05, 0.05);
+        const leftBrow = new THREE.Mesh(browGeo, browMat);
+        leftBrow.position.set(-0.35, 0.58, 0.90);
+        leftBrow.rotation.z = 0.12;
+        headGroup.add(leftBrow);
+        const rightBrow = new THREE.Mesh(browGeo, browMat);
+        rightBrow.position.set(0.35, 0.58, 0.90);
+        rightBrow.rotation.z = -0.12;
+        headGroup.add(rightBrow);
+
+        const noseGeo = new THREE.ConeGeometry(0.08, 0.14, 8);
+        const nose = new THREE.Mesh(noseGeo, skinMat);
+        nose.rotation.x = Math.PI * 0.5;
+        nose.position.set(0, 0.14, 1.12);
+        headGroup.add(nose);
+
+        const mouthIntGeo = new THREE.BoxGeometry(0.30, 0.01, 0.14);
+        const mouthInterior = new THREE.Mesh(mouthIntGeo, mouthIntM);
+        mouthInterior.position.set(0, -0.20, 1.07);
+        headGroup.add(mouthInterior);
+
+        const teethGeo = new THREE.BoxGeometry(0.28, 0.028, 0.05);
+        const teeth = new THREE.Mesh(teethGeo, teethM);
+        teeth.position.set(0, -0.175, 1.09);
+        headGroup.add(teeth);
+
+        const tongueGeo = new THREE.BoxGeometry(0.10, 0.02, 0.08);
+        const tongueObj = new THREE.Mesh(tongueGeo, tongueM);
+        tongueObj.position.set(0, -0.21, 1.05);
+        headGroup.add(tongueObj);
+
+        const upperLipGeo = new THREE.TorusGeometry(0.17, 0.028, 10, 20, Math.PI);
+        const upperLip = new THREE.Mesh(upperLipGeo, upLipM);
+        upperLip.rotation.x = Math.PI * 0.5;
+        upperLip.position.set(0, -0.168, 1.09);
+        headGroup.add(upperLip);
+
+        const lowerLipGeo = new THREE.TorusGeometry(0.17, 0.028, 10, 20, Math.PI);
+        const lowerLip = new THREE.Mesh(lowerLipGeo, loLipM);
+        lowerLip.rotation.x = Math.PI * 0.5;
+        lowerLip.rotation.z = Math.PI;
+        lowerLip.position.set(0, -0.22, 1.09);
+        headGroup.add(lowerLip);
+
+        const cornerGeo = new THREE.SphereGeometry(0.03, 8, 8);
+        const leftCorner = new THREE.Mesh(cornerGeo, upLipM);
+        leftCorner.position.set(-0.18, -0.19, 1.075);
+        headGroup.add(leftCorner);
+        const rightCorner = new THREE.Mesh(cornerGeo, upLipM);
+        rightCorner.position.set(0.18, -0.19, 1.075);
+        headGroup.add(rightCorner);
+
+        const cheekGeo = new THREE.SphereGeometry(0.22, 20, 20);
+        cheekGeo.scale(1, 0.8, 0.55);
+        const leftCheek = new THREE.Mesh(cheekGeo, blushM);
+        leftCheek.position.set(-0.58, -0.05, 0.90);
+        headGroup.add(leftCheek);
+        const rightCheek = new THREE.Mesh(cheekGeo, blushM);
+        rightCheek.position.set(0.58, -0.05, 0.90);
+        headGroup.add(rightCheek);
+
+        const neckGeo = new THREE.CylinderGeometry(0.24, 0.30, 0.5, 16);
+        charRoot.add(new THREE.Mesh(neckGeo, skinMat)).position.y = -1.02;
+
+        const bodyGeo = new THREE.SphereGeometry(0.85, 32, 32);
+        bodyGeo.scale(1, 0.38, 0.72);
+        charRoot.add(new THREE.Mesh(bodyGeo, bodyM)).position.y = -1.45;
+
+        const collarGeo = new THREE.TorusGeometry(0.46, 0.08, 8, 16, Math.PI);
+        const collar = new THREE.Mesh(collarGeo, collarM);
+        collar.position.set(0, -1.12, 0.15);
+        collar.rotation.x = Math.PI * 0.5;
+        charRoot.add(collar);
+
+        const miniRenderers = [];
+
+        function initMiniRenderer(canvasId) {
+            const c = document.getElementById(canvasId);
+            if (!c) return;
+            const r = new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true });
+            r.setSize(88, 88, false);
+            r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            miniRenderers.push(r);
+        }
+        setTimeout(() => {
+            initMiniRenderer('avatarCanvas2');
+            initMiniRenderer('avatarCanvas3');
+        }, 100);
+
+        let blinkTimer = 0,
+            blinkCooldown = 120 + Math.random() * 120;
+        let breathTime = 0;
+        let avatarDriveRunning = false;
+        let avatarAudioCtx = null;
+        let avatarAnalyser = null;
+        let avatarDataArray = null;
+
+        const VISEME = {
+            rest: { jaw: 0.0, round: 0.0, width: 0.0, puff: 0.0 },
+            A_ah: { jaw: 1.0, round: 0.0, width: 0.5, puff: 0.15 },
+            E_ee: { jaw: 0.35, round: 0.0, width: 1.0, puff: 0.05 },
+            I_ih: { jaw: 0.25, round: 0.0, width: 0.65, puff: 0.05 },
+            O_oh: { jaw: 0.65, round: 0.9, width: -0.5, puff: 0.3 },
+            U_oo: { jaw: 0.25, round: 1.0, width: -0.75, puff: 0.4 }
+        };
+        let visemeTarget = 'rest';
+        const visemeSmooth = { jaw: 0, round: 0, width: 0, puff: 0 };
+        const V_SPEED = 0.28;
+        let avatarCurExpr = 'normal';
+        let avatarExprTimer = 0;
+        const EXPR_COOLDOWN = 40;
+
+        function update3DMouth(mouthH, loFreq, hiFreq) {
+            const vol = Math.max(0, Math.min(1, mouthH / 28));
+            if (vol < 0.08) {
+                visemeTarget = 'rest';
+            } else if (hiFreq > loFreq * 1.4) {
+                visemeTarget = vol > 0.55 ? 'E_ee' : 'I_ih';
+            } else if (loFreq > hiFreq * 1.3) {
+                visemeTarget = vol > 0.6 ? 'O_oh' : 'U_oo';
+            } else {
+                visemeTarget = vol > 0.7 ? 'A_ah' : 'I_ih';
+            }
+            const tgt = VISEME[visemeTarget];
+            ['jaw', 'round', 'width', 'puff'].forEach(k => {
+                visemeSmooth[k] += (tgt[k] - visemeSmooth[k]) * V_SPEED;
+            });
+            const { jaw, round, width, puff } = visemeSmooth;
+            const jawDy = jaw * 0.14;
+            lowerLip.position.y = -0.22 - jawDy * 0.75;
+            mouthInterior.scale.y = 0.01 + jaw * 2.2;
+            mouthInterior.position.y = -0.20 - jawDy * 0.35;
+            tongueObj.scale.y = 0.01 + jaw * 1.2;
+            tongueObj.position.y = -0.21 - jawDy * 0.5;
+            if (round > 0.05) {
+                upperLip.position.z = 1.09 + round * 0.07;
+                lowerLip.position.z = 1.09 + round * 0.07;
+            } else {
+                upperLip.position.z = 1.09;
+                lowerLip.position.z = 1.09;
+            }
+            const cx = 0.18 + width * 0.09;
+            leftCorner.position.x = -cx;
+            rightCorner.position.x = cx;
+            leftCorner.position.y = -0.19 - jawDy * 0.45;
+            rightCorner.position.y = -0.19 - jawDy * 0.45;
+            const ps = 1 + puff * 0.45;
+            leftCheek.scale.set(1, 0.8, 0.55 * ps);
+            rightCheek.scale.set(1, 0.8, 0.55 * ps);
+            blushM.opacity = 0.28 + puff * 0.28;
+        }
+
+        function setExpression3D(expr) {
+            blushM.opacity = 0.28;
+            upLipM.color.set(0xe88a95);
+            loLipM.color.set(0xd97582);
+            leftEyeGroup.scale.y = 1;
+            rightEyeGroup.scale.y = 1;
+            leftCorner.position.y = -0.19;
+            rightCorner.position.y = -0.19;
+            leftEyeGroup.position.y = 0.35;
+            rightEyeGroup.position.y = 0.35;
+            switch (expr) {
+                case 'happy':
+                    blushM.opacity = 0.55;
+                    upLipM.color.set(0xe74c3c);
+                    loLipM.color.set(0xd94040);
+                    break;
+                case 'surprise':
+                    leftEyeGroup.scale.y = 1.2;
+                    rightEyeGroup.scale.y = 1.2;
+                    break;
+                case 'sad':
+                    leftCorner.position.y = -0.25;
+                    rightCorner.position.y = -0.25;
+                    break;
+                case 'laugh':
+                    blushM.opacity = 0.6;
+                    leftEyeGroup.scale.y = 0.7;
+                    rightEyeGroup.scale.y = 0.7;
+                    break;
+                case 'think':
+                    leftEyeGroup.position.y = 0.38;
+                    rightEyeGroup.position.y = 0.38;
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        function setAvatarStatus(status, text) {
+            document.getElementById('avatarStatusText').textContent = text;
+            const dot = document.getElementById('avatarStatusDot');
+            dot.className = 'dot ' + status;
+        }
+
+        function startMouthDrive() {
+            avatarDriveRunning = true;
+            avatarCurExpr = 'normal';
+            avatarExprTimer = 0;
+            setExpression3D('normal');
+            setAvatarStatus('speaking', '说话中...');
+            driveLoop();
+        }
+
+        function stopMouthDrive() {
+            avatarDriveRunning = false;
+            update3DMouth(6);
+            setExpression3D('normal');
+            setAvatarStatus('idle', '待命中');
+        }
+
+        function driveLoop() {
+            if (!avatarDriveRunning) return;
+            let volume = 0,
+                loFreq = 0,
+                hiFreq = 0;
+            if (avatarAnalyser && avatarDataArray) {
+                avatarAnalyser.getByteFrequencyData(avatarDataArray);
+                let sum = 0;
+                const d = avatarDataArray;
+                for (let i = 0; i < d.length; i++) sum += d[i];
+                volume = sum / d.length;
+                for (let i = 0; i < 12; i++) loFreq += d[i];
+                for (let i = 20; i < Math.min(50, d.length); i++) hiFreq += d[i];
+                loFreq /= 12;
+                hiFreq /= Math.min(30, d.length - 20);
+            }
+            const mouthH = Math.min(6 + (volume / 255) * 22, 28);
+            update3DMouth(mouthH, loFreq, hiFreq);
+            avatarExprTimer++;
+            if (avatarExprTimer >= EXPR_COOLDOWN) {
+                avatarExprTimer = 0;
+                let newExpr;
+                if (volume > 55) newExpr = 'happy';
+                else if (volume < 3) newExpr = 'neutral';
+                else newExpr = 'normal';
+                if (newExpr !== avatarCurExpr) {
+                    avatarCurExpr = newExpr;
+                    setExpression3D(newExpr);
+                }
+            }
+            setAvatarStatus('speaking', mouthH > 8 ? '说话中...' : '聆听中');
+            requestAnimationFrame(driveLoop);
+        }
+
+        function connectAudioToAvatar(audioElement) {
+            try {
+                if (!avatarAudioCtx || avatarAudioCtx.state === 'closed') {
+                    avatarAudioCtx = new(window.AudioContext || window.webkitAudioContext)();
+                }
+                if (avatarAudioCtx.state === 'suspended') avatarAudioCtx.resume();
+                const source = avatarAudioCtx.createMediaElementSource(audioElement);
+                avatarAnalyser = avatarAudioCtx.createAnalyser();
+                avatarAnalyser.fftSize = 256;
+                avatarAnalyser.smoothingTimeConstant = 0.5;
+                source.connect(avatarAnalyser);
+                avatarAnalyser.connect(avatarAudioCtx.destination);
+                avatarDataArray = new Uint8Array(avatarAnalyser.frequencyBinCount);
+            } catch (err) {
+                console.warn('音频分析器连接失败:', err.message);
+            }
+        }
+
+        let headAction = null;
+        let actionTimer = 0;
+        const ACTION_DURATION = 60;
+
+        function driveAvatarByText(text) {
+            if (!text) return;
+            const lower = text.toLowerCase();
+            let expr = 'normal';
+            let action = null;
+
+            if (lower.includes('你好') || lower.includes('嗨') || lower.includes('您好')) {
+                expr = 'happy';
+                action = 'nod';
+            } else if (lower.includes('谢谢') || lower.includes('多谢')) {
+                expr = 'happy';
+                action = 'nod';
+            } else if (lower.includes('什么') || lower.includes('谁') || lower.includes('哪里') || lower.includes('怎么')) {
+                expr = 'surprise';
+                action = 'tilt';
+            } else if (lower.includes('好') || lower.includes('可以') || lower.includes('行') || lower.includes('中')) {
+                expr = 'happy';
+                action = 'nod';
+            } else if (lower.includes('不') || lower.includes('不要') || lower.includes('不行')) {
+                expr = 'sad';
+                action = 'shake';
+            } else if (lower.includes('哈哈') || lower.includes('呵呵') || lower.includes('好笑')) {
+                expr = 'laugh';
+                action = 'leanBack';
+            } else if (lower.includes('嗯') || lower.includes('哦') || lower.includes('这样')) {
+                expr = 'think';
+                action = 'tilt';
+            }
+
+            setExpression3D(expr);
+            if (action) {
+                startAction(action);
+            }
+        }
+
+        function startAction(type) {
+            headAction = type;
+            actionTimer = 0;
+        }
+
+        function updateAction() {
+            if (!headAction) return;
+            actionTimer++;
+            const progress = Math.min(actionTimer / ACTION_DURATION, 1);
+            const angle = Math.sin(progress * Math.PI) * 0.15;
+
+            headGroup.rotation.x = 0;
+            headGroup.rotation.y = 0;
+            headGroup.rotation.z = 0;
+
+            switch (headAction) {
+                case 'nod':
+                    headGroup.rotation.x = angle;
+                    break;
+                case 'shake':
+                    headGroup.rotation.y = angle;
+                    break;
+                case 'tilt':
+                    headGroup.rotation.z = angle * 0.8;
+                    break;
+                case 'leanBack':
+                    headGroup.rotation.x = -angle * 0.5;
+                    break;
+                default:
+                    break;
+            }
+
+            if (actionTimer >= ACTION_DURATION) {
+                headGroup.rotation.x = 0;
+                headGroup.rotation.y = 0;
+                headGroup.rotation.z = 0;
+                headAction = null;
+            }
+        }
+
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+            breathTime += 0.016;
+            const breathScale = 1 + Math.sin(breathTime * (avatarDriveRunning ? 3.5 : 1.5)) * 0.015;
+            const breathY = Math.sin(breathTime * (avatarDriveRunning ? 3.5 : 1.5)) * 0.04;
+            charRoot.scale.setScalar(breathScale);
+            charRoot.position.y = breathY;
+
+            blinkTimer++;
+            if (blinkTimer > blinkCooldown && blinkTimer < blinkCooldown + 6) {
+                const t = (blinkTimer - blinkCooldown) / 5;
+                const sy = 1 - Math.sin(t * Math.PI) * 0.95;
+                leftEyeGroup.scale.y = sy;
+                rightEyeGroup.scale.y = sy;
+                leftPupil.scale.y = sy;
+                rightPupil.scale.y = sy;
+                leftHL.scale.y = sy;
+                rightHL.scale.y = sy;
+                if (blinkTimer === blinkCooldown + 5) {
+                    leftEyeGroup.scale.set(1, 1, 1);
+                    rightEyeGroup.scale.set(1, 1, 1);
+                    leftPupil.scale.set(1, 1, 1);
+                    rightPupil.scale.set(1, 1, 1);
+                    leftHL.scale.set(1, 1, 1);
+                    rightHL.scale.set(1, 1, 1);
+                    blinkTimer = 0;
+                    blinkCooldown = 90 + Math.random() * 140;
+                }
+            }
+
+            updateAction();
+
+            if (avatarWrap && avatarWrap.offsetParent) {
+                renderer.render(scene, camera);
+            }
+            for (const r of miniRenderers) {
+                if (r.domElement.offsetParent) r.render(scene, camera);
+            }
+        }
+        animate3D();
+
+        // =============================================================
+        // 3. TTS 语音合成（保持不变）
+        // =============================================================
+        let ttsChunks = [];
+        let ttsFormat = 'lame';
+        let ttsRunning = false;
+        let currentAudio = null;
+        let ttsWs = null;
+
+        function setTTSStatus(status, text) {
+            document.getElementById('ttsStatusText').textContent = text;
+            document.getElementById('ttsDot').className = 'dot ' + status;
+        }
+
+        function resetTTS() {
+            ttsRunning = false;
+            document.getElementById('btnStart').disabled = false;
+            document.getElementById('btnStop').disabled = true;
+        }
+
+        function playCompleteAudio() {
+            if (ttsChunks.length === 0) return;
+            stopMouthDrive();
+            if (currentAudio) { currentAudio.pause();
+                currentAudio = null; }
+            if (avatarAudioCtx) { avatarAudioCtx.close().catch(() => {});
+                avatarAudioCtx = null; }
+
+            if (ttsFormat === 'lame') {
+                let totalLen = 0;
+                const arrays = [];
+                for (const chunk of ttsChunks) {
+                    const bs = atob(chunk);
+                    const u8 = new Uint8Array(bs.length);
+                    for (let i = 0; i < bs.length; i++) u8[i] = bs.charCodeAt(i);
+                    arrays.push(u8);
+                    totalLen += u8.length;
+                }
+                const merged = new Uint8Array(totalLen);
+                let offset = 0;
+                for (const u8 of arrays) { merged.set(u8, offset);
+                    offset += u8.length; }
+                const blob = new Blob([merged], { type: 'audio/mpeg' });
+                const url = URL.createObjectURL(blob);
+                currentAudio = new Audio(url);
+                currentAudio.onended = () => { URL.revokeObjectURL(url);
+                    stopMouthDrive();
+                    currentAudio = null; };
+                currentAudio.onerror = () => { URL.revokeObjectURL(url);
+                    stopMouthDrive();
+                    currentAudio = null; };
+                connectAudioToAvatar(currentAudio);
+                currentAudio.play().then(() => {
+                    startMouthDrive();
+                }).catch((e) => {
+                    console.error('播放失败:', e.message);
+                    setTTSStatus('error', '播放失败，请重试');
+                });
+            } else {
+                const ac = new(window.AudioContext || window.webkitAudioContext)();
+                if (ac.state === 'suspended') ac.resume();
+                const allSamples = [];
+                let totalLen = 0;
+                for (const chunk of ttsChunks) {
+                    const bs = atob(chunk);
+                    const u8 = new Uint8Array(bs.length);
+                    for (let i = 0; i < bs.length; i++) u8[i] = bs.charCodeAt(i);
+                    const i16 = new Int16Array(u8.buffer);
+                    const f32 = new Float32Array(i16.length);
+                    for (let i = 0; i < i16.length; i++) f32[i] = i16[i] / 32768.0;
+                    allSamples.push(f32);
+                    totalLen += f32.length;
+                }
+                const merged = new Float32Array(totalLen);
+                let off = 0;
+                for (const f32 of allSamples) { merged.set(f32, off);
+                    off += f32.length; }
+                const buf = ac.createBuffer(1, merged.length, 16000);
+                buf.getChannelData(0).set(merged);
+                const src = ac.createBufferSource();
+                src.buffer = buf;
+                avatarAnalyser = ac.createAnalyser();
+                avatarAnalyser.fftSize = 256;
+                avatarAnalyser.smoothingTimeConstant = 0.5;
+                src.connect(avatarAnalyser);
+                avatarAnalyser.connect(ac.destination);
+                avatarDataArray = new Uint8Array(avatarAnalyser.frequencyBinCount);
+                src.onended = () => { stopMouthDrive();
+                    ac.close().catch(() => {}); };
+                src.start();
+                startMouthDrive();
+            }
+        }
+
+        async function startTTS() {
+            const cfg = readConfigFromUI();
+            if (!cfg.appId || !cfg.apiKey || !cfg.apiSecret) {
+                alert('请先填写完整的 API 配置');
+                return;
+            }
+            const text = textInput.value.trim();
+            if (!text) { alert('请输入要合成的文本');
+                textInput.focus(); return; }
+            if (text.length > 2000) { alert('文本超过 2000 字限制'); return; }
+
+            stopTTS();
+            ttsChunks = [];
+            ttsRunning = true;
+            document.getElementById('btnStart').disabled = true;
+            document.getElementById('btnStop').disabled = false;
+            document.getElementById('btnDownload').disabled = true;
+            setTTSStatus('connecting', '正在连接...');
+
+            const voice = document.getElementById('voiceSelect').value;
+            ttsFormat = document.getElementById('formatSelect').value;
+            const speed = +document.getElementById('speed').value;
+            const volume = +document.getElementById('volume').value;
+            const pitch = +document.getElementById('pitch').value;
+            const ttsStyle = document.getElementById('ttsStyle').value;
+            const reg = +document.getElementById('reg').value;
+            const rdn = +document.getElementById('rdn').value;
+
+            try {
+                if (!avatarAudioCtx) avatarAudioCtx = new(window.AudioContext || window.webkitAudioContext)();
+                if (avatarAudioCtx.state === 'suspended') avatarAudioCtx.resume();
+            } catch (e) {}
+            const unlock = new Audio('data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');
+            unlock.play().catch(() => {});
+
+            try {
+                const host = 'tts-api.xfyun.cn';
+                const path = '/v2/tts';
+                const wsBase = 'wss://' + host + path;
+                const url = await buildAuthUrl(cfg.apiKey, cfg.apiSecret, host, path, wsBase);
+
+                ttsWs = new WebSocket(url);
+                ttsWs.onopen = () => {
+                    setTTSStatus('synth', '正在合成...');
+                    const biz = { aue: ttsFormat, vcn: voice, speed, volume, pitch, tte: 'UTF8' };
+                    if (ttsStyle) biz.style = ttsStyle;
+                    if (ttsFormat === 'lame') { biz.sfl = 1;
+                        biz.auf = 'audio/L16;rate=16000'; } else biz.auf = 'audio/L16;rate=16000';
+                    ttsWs.send(JSON.stringify({
+                        common: { app_id: cfg.appId },
+                        business: biz,
+                        data: { status: 2, text: btoa(unescape(encodeURIComponent(text))) }
+                    }));
+                };
+                ttsWs.onmessage = (e) => {
+                    let r;
+                    try { r = JSON.parse(e.data); } catch (err) { return; }
+                    if (r.code !== 0) { setTTSStatus('error', '错误 [' + r.code + '] ' + r.message);
+                        ttsWs.close(); return; }
+                    if (r.data && r.data.audio) { ttsChunks.push(r.data.audio);
+                        setTTSStatus('synth', '正在合成...（已接收 ' + ttsChunks.length + ' 片段）'); }
+                    if (r.data && r.data.status === 2) {
+                        if (ttsChunks.length === 0) { setTTSStatus('error', '未收到音频数据'); } else {
+                            setTTSStatus('success', '✓ 合成完成，正在播放...');
+                            ttsRunning = false;
+                            document.getElementById('btnStart').disabled = false;
+                            document.getElementById('btnStop').disabled = true;
+                            document.getElementById('btnDownload').disabled = false;
+                            playCompleteAudio();
+                        }
+                        ttsWs.close(1000);
+                    }
+                };
+                ttsWs.onerror = () => { setTTSStatus('error', '连接错误');
+                    resetTTS(); };
+                ttsWs.onclose = () => {
+                    if (ttsRunning) {
+                        ttsRunning = false;
+                        document.getElementById('btnStart').disabled = false;
+                        document.getElementById('btnStop').disabled = true;
+                        if (ttsChunks.length > 0) {
+                            setTTSStatus('success', '✓ 合成完成，正在播放...');
+                            document.getElementById('btnDownload').disabled = false;
+                            playCompleteAudio();
+                        } else setTTSStatus('error', '连接意外关闭，未收到数据');
+                    }
+                };
+            } catch (err) {
+                setTTSStatus('error', '初始化失败: ' + err.message);
+                resetTTS();
+            }
+        }
+
+        function stopTTS() {
+            if (ttsWs && ttsWs.readyState === WebSocket.OPEN) ttsWs.close(1000);
+            if (currentAudio) { currentAudio.pause();
+                currentAudio = null; }
+            if (avatarAudioCtx) { avatarAudioCtx.close().catch(() => {});
+                avatarAudioCtx = null; }
+            stopMouthDrive();
+            ttsRunning = false;
+            document.getElementById('btnStart').disabled = false;
+            document.getElementById('btnStop').disabled = true;
+            if (ttsChunks.length > 0) { setTTSStatus('success', '已停止，可下载');
+                document.getElementById('btnDownload').disabled = false; } else setTTSStatus('idle', '已停止');
+        }
+
+        function downloadAudio() {
+            if (ttsChunks.length === 0) { alert('没有可下载的音频'); return; }
+            let blob;
+            if (ttsFormat === 'lame') {
+                const full = ttsChunks.join('');
+                const bc = atob(full);
+                const u8 = new Uint8Array(bc.length);
+                for (let i = 0; i < bc.length; i++) u8[i] = bc.charCodeAt(i);
+                blob = new Blob([u8], { type: 'audio/mp3' });
+            } else {
+                const all = [];
+                let total = 0;
+                for (const c of ttsChunks) {
+                    const b = atob(c);
+                    const u = new Uint8Array(b.length);
+                    for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+                    all.push(u);
+                    total += u.length;
+                }
+                const pcm = new Uint8Array(total);
+                let off = 0;
+                for (const u of all) { pcm.set(u, off);
+                    off += u.length; }
+                blob = new Blob([pcmToWav(pcm)], { type: 'audio/wav' });
+            }
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = ttsFormat === 'lame' ? 'tts_audio.mp3' : 'tts_audio.wav';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function pcmToWav(pcm) {
+            const sr = 16000,
+                ch = 1,
+                bps = 16,
+                dl = pcm.length;
+            const buf = new ArrayBuffer(44 + dl);
+            const v = new DataView(buf);
+            writeStr(v, 0, 'RIFF');
+            v.setUint32(4, 36 + dl, true);
+            writeStr(v, 8, 'WAVE');
+            writeStr(v, 12, 'fmt ');
+            v.setUint32(16, 16, true);
+            v.setUint16(20, 1, true);
+            v.setUint16(22, ch, true);
+            v.setUint32(24, sr, true);
+            v.setUint32(28, sr * ch * bps / 8, true);
+            v.setUint16(32, ch * bps / 8, true);
+            v.setUint16(34, bps, true);
+            writeStr(v, 36, 'data');
+            v.setUint32(40, dl, true);
+            const wav = new Uint8Array(buf);
+            wav.set(pcm, 44);
+            return wav;
+        }
+
+        function writeStr(v, o, s) {
+            for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i));
+        }
+
+        // =============================================================
+        // 4. ASR 语音识别（保持不变）
+        // =============================================================
+        let asrWs = null,
+            micStream = null,
+            asrAudioCtx = null,
+            asrNode = null,
+            asrRecording = false;
+        let asrTemp = '',
+            asrFinal = '',
+            asrHist = [];
+        const ASR_KEY = 'xfyun_asr_hist';
+
+        function loadAsrHist() {
+            try {
+                const s = localStorage.getItem(ASR_KEY);
+                if (s) { asrHist = JSON.parse(s);
+                    renderAsrHist(); }
+            } catch (e) {}
+        }
+
+        function saveAsrHist() {
+            try { localStorage.setItem(ASR_KEY, JSON.stringify(asrHist)); } catch (e) {}
+        }
+
+        function escHtml(s) {
+            return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g,
+                '&#39;');
+        }
+
+        function renderAsrHist() {
+            const el = document.getElementById('asrHistory');
+            const btn = document.getElementById('btnClearHistory');
+            if (asrHist.length === 0) {
+                el.innerHTML = '<div class="history-empty">暂无识别记录</div>';
+                btn.disabled = true;
+            } else {
+                el.innerHTML = asrHist.slice().reverse().map(h =>
+                    '<div class="history-item" onclick="useAsrText(\'' + escHtml(h.text) + '\')"><div class="time">' + h.time +
+                    '</div><div>' + escHtml(h.text) + '</div></div>'
+                ).join('');
+                btn.disabled = false;
+            }
+        }
+
+        function useAsrText(text) {
+            closePage('pageASR');
+            openPage('pageTTS');
+            document.getElementById('textInput').value = text;
+            document.getElementById('textInput').dispatchEvent(new Event('input'));
+        }
+
+        function clearAsrHistory() {
+            if (confirm('确定清空所有识别历史吗？')) {
+                asrHist = [];
+                saveAsrHist();
+                renderAsrHist();
+            }
+        }
+
+        function setAsrStatus(status, text) {
+            document.getElementById('asrDot').className = 'dot ' + status;
+            document.getElementById('asrStatusText').textContent = text;
+        }
+
+        async function toggleRecord() {
+            if (asrRecording) {
+                stopRecord();
+            } else {
+                await startRecord();
+            }
+        }
+
+        async function startRecord() {
+            const cfg = readConfigFromUI();
+            if (!cfg.appId || !cfg.apiKey || !cfg.apiSecret) {
+                alert('请先填写完整的 API 配置（APPID、APIKey、APISecret）');
+                openPage('pageTTS');
+                return;
+            }
+
+            try {
+                micStream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        sampleRate: 16000,
+                        channelCount: 1,
+                        echoCancellation: true,
+                        noiseSuppression: true
+                    }
+                });
+            } catch (err) {
+                let msg = '无法访问麦克风: ';
+                if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                    msg += '请允许浏览器访问麦克风权限，然后刷新页面重试。';
+                } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+                    msg += '未检测到麦克风设备，请插入麦克风后重试。';
+                } else {
+                    msg += err.message;
+                }
+                alert(msg);
+                console.error('麦克风错误:', err);
+                return;
+            }
+
+            asrTemp = '';
+            asrFinal = '';
+            document.getElementById('asrResultText').textContent = '';
+            document.getElementById('asrInterimText').textContent = '';
+            document.getElementById('asrLiveStatus').innerHTML = '<span class="live-dot"></span> 正在连接识别服务...';
+            asrRecording = true;
+            document.getElementById('btnRecord').classList.add('recording');
+            document.getElementById('recordLabel').textContent = '点击停止';
+            document.querySelector('#btnRecord .record-icon').textContent = '⏹';
+            setAsrStatus('connecting', '正在连接...');
+
+            try {
+                const host = 'iat-api.xfyun.cn';
+                const path = '/v2/iat';
+                const wsBase = 'wss://' + host + path;
+                const url = await buildAuthUrl(cfg.apiKey, cfg.apiSecret, host, path, wsBase);
+
+                asrWs = new WebSocket(url);
+
+                asrWs.onopen = () => {
+                    setAsrStatus('synth', '识别中，请说话...');
+                    document.getElementById('asrLiveStatus').innerHTML = '<span class="live-dot"></span> 正在识别...';
+
+                    const lang = document.getElementById('asrLanguage').value;
+                    const ptt = +document.getElementById('asrPtt').value;
+                    const dwa = document.getElementById('asrDwa').checked ? 'wpgs' : '';
+                    let l = 'zh_cn',
+                        a = lang;
+                    if (lang === 'en_us') { l = 'en_us';
+                        a = ''; }
+                    const biz = { language: l, domain: 'iat', ptt: ptt };
+                    if (a) biz.accent = a;
+                    if (dwa) biz.dwa = dwa;
+                    asrWs.send(JSON.stringify({
+                        common: { app_id: cfg.appId },
+                        business: biz,
+                        data: { status: 0, format: 'audio/L16;rate=16000', encoding: 'raw', audio: '' }
+                    }));
+
+                    startAudioProcess();
+                };
+
+                asrWs.onmessage = (e) => {
+                    let r;
+                    try { r = JSON.parse(e.data); } catch (err) { return; }
+                    if (r.code !== 0) {
+                        setAsrStatus('error', '错误 [' + r.code + '] ' + r.message);
+                        stopRecord();
+                        return;
+                    }
+                    if (r.data && r.data.result) procAsrResult(r.data);
+                };
+
+                asrWs.onerror = (err) => {
+                    console.error('WebSocket 错误:', err);
+                    setAsrStatus('error', '连接错误，请检查网络');
+                    stopRecord();
+                };
+
+                asrWs.onclose = () => {
+                    if (asrRecording) {
+                        stopRecord();
+                    }
+                };
+            } catch (err) {
+                setAsrStatus('error', '连接失败: ' + err.message);
+                stopRecord();
+            }
+        }
+
+        function startAudioProcess() {
+            asrAudioCtx = new(window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+            const src = asrAudioCtx.createMediaStreamSource(micStream);
+            asrNode = asrAudioCtx.createScriptProcessor(4096, 1, 1);
+            asrNode.onaudioprocess = (e) => {
+                if (!asrRecording || !asrWs || asrWs.readyState !== WebSocket.OPEN) return;
+                const input = e.inputBuffer.getChannelData(0);
+                const pcm = new Int16Array(input.length);
+                for (let i = 0; i < input.length; i++) {
+                    const s = Math.max(-1, Math.min(1, input[i]));
+                    pcm[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+                }
+                const u8 = new Uint8Array(pcm.buffer);
+                let bin = '';
+                for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+                asrWs.send(JSON.stringify({
+                    data: { status: 1, format: 'audio/L16;rate=16000', encoding: 'raw', audio: btoa(bin) }
+                }));
+            };
+            src.connect(asrNode);
+            asrNode.connect(asrAudioCtx.destination);
+        }
+
+        function procAsrResult(data) {
+            const res = data.result;
+            let txt = '';
+            if (res.ws)
+                for (const w of res.ws)
+                    if (w.cw)
+                        for (const c of w.cw) txt += c.w;
+            if (res.pgs === 'rpl' && res.rg) asrTemp = txt;
+            else asrTemp += txt;
+            document.getElementById('asrInterimText').textContent = asrTemp;
+
+            if (res.ls || data.status === 2) {
+                asrFinal = asrTemp;
+                document.getElementById('asrResultText').textContent = asrFinal;
+                document.getElementById('asrInterimText').textContent = '';
+                if (asrFinal.trim()) {
+                    const n = new Date();
+                    const t = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0') + ':' + String(
+                        n.getSeconds()).padStart(2, '0');
+                    asrHist.push({ text: asrFinal, time: t });
+                    if (asrHist.length > 50) asrHist.shift();
+                    saveAsrHist();
+                    renderAsrHist();
+                    document.getElementById('btnToneEval').disabled = false;
+                    driveAvatarByText(asrFinal);
+                }
+                if (data.status === 2) {
+                    stopRecord();
+                }
+            }
+        }
+
+        function stopRecord() {
+            if (!asrRecording) return;
+            asrRecording = false;
+
+            if (asrWs && asrWs.readyState === WebSocket.OPEN) {
+                try {
+                    asrWs.send(JSON.stringify({ data: { status: 2, format: 'audio/L16;rate=16000', encoding: 'raw',
+                            audio: '' } }));
+                    setTimeout(() => {
+                        if (asrWs && asrWs.readyState === WebSocket.OPEN) asrWs.close(1000);
+                    }, 500);
+                } catch (e) {}
+            }
+
+            if (asrNode) {
+                asrNode.disconnect();
+                asrNode = null;
+            }
+            if (asrAudioCtx) {
+                asrAudioCtx.close().catch(() => {});
+                asrAudioCtx = null;
+            }
+            if (micStream) {
+                micStream.getTracks().forEach(t => t.stop());
+                micStream = null;
+            }
+
+            document.getElementById('btnRecord').classList.remove('recording');
+            document.getElementById('recordLabel').textContent = '点击开始录音';
+            document.querySelector('#btnRecord .record-icon').textContent = '🎤';
+            document.getElementById('asrLiveStatus').innerHTML = '';
+            document.getElementById('asrInterimText').textContent = '';
+
+            if (asrFinal) {
+                setAsrStatus('success', '✓ 识别完成');
+                if (!document.getElementById('asrResultText').textContent) document.getElementById('asrResultText').textContent =
+                    asrFinal;
+            } else if (asrTemp) {
+                document.getElementById('asrResultText').textContent = asrTemp;
+                if (asrTemp.trim()) {
+                    const n = new Date();
+                    const t = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0') + ':' + String(
+                        n.getSeconds()).padStart(2, '0');
+                    asrHist.push({ text: asrTemp, time: t });
+                    if (asrHist.length > 50) asrHist.shift();
+                    saveAsrHist();
+                    renderAsrHist();
+                }
+                setAsrStatus('success', '✓ 识别完成');
+            } else {
+                setAsrStatus('idle', '未识别到内容');
+            }
+
+            asrWs = null;
+            renderAsrHist();
+        }
+
+        // =============================================================
+        // 5. 调值曲线（保持不变）
+        // =============================================================
+        function evalTone() {
+            const text = document.getElementById('asrResultText').textContent;
+            if (!text || text === '点击上方按钮开始录音，语音将实时转写为文字...') {
+                alert('请先进行语音识别，获得文本后再分析');
+                return;
+            }
+            const chartWrap = document.getElementById('toneChartWrap');
+            chartWrap.classList.remove('hidden');
+
+            const tones = [
+                { label: '一声', standard: 55, user: 48 + Math.random() * 10 },
+                { label: '二声', standard: 35, user: 30 + Math.random() * 15 },
+                { label: '三声', standard: 20, user: 18 + Math.random() * 12 },
+                { label: '四声', standard: 51, user: 45 + Math.random() * 12 },
+                { label: '轻声', standard: 10, user: 8 + Math.random() * 8 }
+            ];
+
+            const canvas = document.getElementById('toneChartCanvas');
+            const ctx = canvas.getContext('2d');
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = Math.min(rect.width - 24, 600);
+            canvas.height = 120;
+
+            const w = canvas.width,
+                h = canvas.height;
+            const pad = { top: 20, bottom: 20, left: 30, right: 20 };
+            const chartW = w - pad.left - pad.right;
+            const chartH = h - pad.top - pad.bottom;
+
+            ctx.clearRect(0, 0, w, h);
+
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 0.5;
+            for (let i = 0; i <= 5; i++) {
+                const y = pad.top + chartH - (i / 5) * chartH;
+                ctx.beginPath();
+                ctx.moveTo(pad.left, y);
+                ctx.lineTo(w - pad.right, y);
+                ctx.stroke();
+                ctx.fillStyle = '#a0aec0';
+                ctx.font = '10px sans-serif';
+                ctx.fillText((i * 20) + '', 2, y + 4);
+            }
+
+            ctx.strokeStyle = '#5b8cf2';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            tones.forEach((t, i) => {
+                const x = pad.left + (i / (tones.length - 1)) * chartW;
+                const y = pad.top + chartH - (t.standard / 60) * chartH;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+
+            ctx.strokeStyle = '#ff8c42';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            tones.forEach((t, i) => {
+                const x = pad.left + (i / (tones.length - 1)) * chartW;
+                const y = pad.top + chartH - (t.user / 60) * chartH;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            tones.forEach((t, i) => {
+                const x = pad.left + (i / (tones.length - 1)) * chartW;
+                const ys = pad.top + chartH - (t.standard / 60) * chartH;
+                ctx.beginPath();
+                ctx.arc(x, ys, 4, 0, Math.PI * 2);
+                ctx.fillStyle = '#5b8cf2';
+                ctx.fill();
+                const yu = pad.top + chartH - (t.user / 60) * chartH;
+                ctx.beginPath();
+                ctx.arc(x, yu, 4, 0, Math.PI * 2);
+                ctx.fillStyle = '#ff8c42';
+                ctx.fill();
+                ctx.fillStyle = '#1a1a2e';
+                ctx.font = '10px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(t.label, x, h - 2);
+            });
+
+            let totalDiff = 0;
+            tones.forEach(t => { totalDiff += Math.abs(t.standard - t.user); });
+            const avgDiff = totalDiff / tones.length;
+            const score = Math.max(0, Math.min(100, 100 - avgDiff * 2.5));
+
+            document.getElementById('toneResultText').innerHTML =
+                '📊 声调准确度评分: <strong style="color:' + (score > 70 ? '#22c55e' : score > 50 ? '#f59e0b' : '#ef4444') +
+                ';">' + Math.round(score) + '</strong> 分' +
+                (score > 70 ? ' 👍 发音标准！' : score > 50 ? ' 💪 继续练习！' : ' 📚 建议多听多练！');
+        }
+
+        // =============================================================
+        // 6. 方言互译 (Trans) — 增强版
+        // =============================================================
+        let transHistory = [];
+        const TRANS_KEY = 'xfyun_trans_hist';
+        let transResultText = '';
+        let transSrcLang = 'zh';
+        let transTgtLang = 'zh';
+
+        function loadTransHistory() {
+            try {
+                const s = localStorage.getItem(TRANS_KEY);
+                if (s) { transHistory = JSON.parse(s);
+                    renderTransHistory(); }
+            } catch (e) {}
+        }
+
+        function saveTransHistory() {
+            try { localStorage.setItem(TRANS_KEY, JSON.stringify(transHistory)); } catch (e) {}
+        }
+
+        function renderTransHistory() {
+            const el = document.getElementById('transHistory');
+            const btn = document.getElementById('btnClearTransHist');
+            if (transHistory.length === 0) {
+                el.innerHTML = '<div class="history-empty">暂无翻译记录</div>';
+                btn.disabled = true;
+            } else {
+                el.innerHTML = transHistory.slice().reverse().map(h =>
+                    '<div class="history-item" onclick="useTransText(\'' + escHtml(h.text) + '\')"><div class="time">' + h
+                    .time + ' ' + h.src + '→' + h.tgt + '</div><div>' + escHtml(h.text) + ' → ' + escHtml(h.result) +
+                    '</div></div>'
+                ).join('');
+                btn.disabled = false;
+            }
+        }
+
+        function useTransText(text) {
+            document.getElementById('transInput').value = text;
+        }
+
+        function clearTransHistory() {
+            if (confirm('确定清空所有翻译历史吗？')) {
+                transHistory = [];
+                saveTransHistory();
+                renderTransHistory();
+            }
+        }
+
+        function swapLanguages() {
+            const src = document.getElementById('transSrc');
+            const tgt = document.getElementById('transTgt');
+            const tmp = src.value;
+            src.value = tgt.value;
+            tgt.value = tmp;
+            // 清空结果
+            clearTransResult();
+        }
+
+        function setTransInput(text) {
+            document.getElementById('transInput').value = text;
+            document.getElementById('transInput').focus();
+        }
+
+        function clearTransResult() {
+            document.getElementById('transResultText').textContent = '等待翻译...';
+            document.getElementById('transResultText').style.color = 'var(--text-lighter)';
+            document.getElementById('transDirection').textContent = '—';
+            document.getElementById('transCopyBtn').disabled = true;
+            document.getElementById('transSpeakBtn').disabled = true;
+            transResultText = '';
+        }
+
+        function copyTransResult() {
+            if (!transResultText) return;
+            navigator.clipboard.writeText(transResultText).then(() => {
+                const btn = document.getElementById('transCopyBtn');
+                btn.textContent = '✅ 已复制';
+                setTimeout(() => { btn.textContent = '📋 复制'; }, 2000);
+            }).catch(() => {
+                // fallback
+                const ta = document.createElement('textarea');
+                ta.value = transResultText;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                const btn = document.getElementById('transCopyBtn');
+                btn.textContent = '✅ 已复制';
+                setTimeout(() => { btn.textContent = '📋 复制'; }, 2000);
+            });
+        }
+
+        function speakTransResult() {
+            if (!transResultText) return;
+            // 使用 TTS 朗读翻译结果
+            const text = transResultText;
+            // 如果当前有 TTS 在运行，先停止
+            stopTTS();
+            // 将文本填入 TTS 输入框并合成
+            document.getElementById('textInput').value = text;
+            document.getElementById('textInput').dispatchEvent(new Event('input'));
+            // 切换到 TTS 页面并自动合成
+            closePage('pageTrans');
+            openPage('pageTTS');
+            setTimeout(() => {
+                startTTS();
+            }, 300);
+        }
+
+        async function doTranslate() {
+            const src = document.getElementById('transSrc').value;
+            const tgt = document.getElementById('transTgt').value;
+            const text = document.getElementById('transInput').value.trim();
+            if (!text) { alert('请输入待翻译文本'); return; }
+
+            transSrcLang = src;
+            transTgtLang = tgt;
+
+            document.getElementById('transStatusText').textContent = '翻译中...';
+            document.getElementById('transDot').className = 'dot connecting';
+            document.getElementById('transResultText').textContent = '翻译中...';
+            document.getElementById('transResultText').style.color = 'var(--text-light)';
+
+            // 模拟翻译（增强版）
+            await new Promise(r => setTimeout(r, 400 + Math.random() * 600));
+
+            const srcName = {
+                zh: '普通话',
+                yue: '粤语',
+                sichuan: '四川话',
+                dongbei: '东北话',
+                henan: '河南话',
+                hunan: '湖南话'
+            };
+            const tgtName = {
+                zh: '普通话',
+                yue: '粤语',
+                sichuan: '四川话',
+                dongbei: '东北话',
+                henan: '河南话',
+                hunan: '湖南话'
+            };
+
+            // 丰富的模拟翻译映射
+            const transMap = {
+                'zh->yue': {
+                    '你好': '你好（粤语：你好）',
+                    '谢谢': '唔该（粤语：多谢）',
+                    '吃饭了吗': '食咗饭未',
+                    '多少钱': '几多钱',
+                    '我爱你': '我爱你（粤语：我愛你）',
+                    '明天见': '听日见',
+                    '你好吗': '你好吗（粤语：你好嗎）',
+                },
+                'zh->sichuan': {
+                    '你好': '你好噻（四川话）',
+                    '谢谢': '谢咯（四川话）',
+                    '吃饭了吗': '你吃咯没得',
+                    '多少钱': '好多钱',
+                    '我爱你': '我爱你（四川话：我愛你噻）',
+                    '明天见': '明天见（四川话：明天见哦）',
+                    '你好吗': '你好不好嘛',
+                },
+                'zh->dongbei': {
+                    '你好': '你咋样啊（东北话）',
+                    '谢谢': '谢了啊（东北话）',
+                    '吃饭了吗': '吃了吗您',
+                    '多少钱': '多钱啊',
+                    '我爱你': '我爱你（东北话：我稀罕你）',
+                    '明天见': '明儿见',
+                    '你好吗': '你咋样啊',
+                },
+                'zh->henan': {
+                    '你好': '你好（河南话：中）',
+                    '谢谢': '谢了（河南话）',
+                    '吃饭了吗': '吃嘞冇',
+                    '多少钱': '多钱',
+                    '我爱你': '我爱你（河南话）',
+                    '明天见': '明儿见',
+                    '你好吗': '你中不中',
+                },
+                'zh->hunan': {
+                    '你好': '你好咯（湖南话）',
+                    '谢谢': '多谢哒（湖南话）',
+                    '吃饭了吗': '你恰饭了冇',
+                    '多少钱': '好多钱咯',
+                    '我爱你': '我爱你（湖南话）',
+                    '明天见': '明天见咯',
+                    '你好吗': '你好不咯',
+                }
+            };
+
+            const defMap = {
+                'zh->yue': '（粤语）' + text,
+                'zh->sichuan': '（四川话）' + text + '噻',
+                'zh->dongbei': '（东北话）' + text,
+                'zh->henan': '（河南话）' + text,
+                'zh->hunan': '（湖南话）' + text + '咯',
+                'yue->zh': '（普通话）' + text,
+                'sichuan->zh': '（普通话）' + text,
+                'dongbei->zh': '（普通话）' + text,
+                'henan->zh': '（普通话）' + text,
+                'hunan->zh': '（普通话）' + text,
+            };
+
+            let result;
+            const key = src + '->' + tgt;
+            if (src === tgt) {
+                result = '源语言与目标语言相同：' + text;
+            } else {
+                // 尝试查找映射
+                const map = transMap[key];
+                if (map && map[text]) {
+                    result = map[text];
+                } else {
+                    // 尝试关键词匹配
+                    let matched = false;
+                    if (map) {
+                        for (const [k, v] of Object.entries(map)) {
+                            if (text.includes(k)) {
+                                result = v;
+                                matched = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!matched) {
+                        result = defMap[key] || '（模拟翻译）' + text + ' → ' + text;
+                    }
+                }
+            }
+
+            transResultText = result;
+            document.getElementById('transResultText').textContent = result;
+            document.getElementById('transResultText').style.color = 'var(--text)';
+            document.getElementById('transDirection').textContent = srcName[src] + ' → ' + tgtName[tgt];
+            document.getElementById('transCopyBtn').disabled = false;
+            document.getElementById('transSpeakBtn').disabled = false;
+
+            document.getElementById('transStatusText').textContent = '✓ 翻译完成';
+            document.getElementById('transDot').className = 'dot success';
+
+            // 保存历史
+            const n = new Date();
+            const t = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
+            transHistory.push({ text: text, result: result, src: srcName[src], tgt: tgtName[tgt], time: t });
+            if (transHistory.length > 50) transHistory.shift();
+            saveTransHistory();
+            renderTransHistory();
+
+            // 驱动数字人
+            driveAvatarByText(result);
+        }
+
+        // =============================================================
+        // 7. 方言数字档案 (Archive) — 增强版
+        // =============================================================
+        let corpusData = [];
+        const CORPUS_KEY = 'xfyun_corpus';
+        let corpusFilter = 'all';
+        let studyIndex = -1;
+        let studyRevealed = false;
+
+        function loadCorpus() {
+            try {
+                const s = localStorage.getItem(CORPUS_KEY);
+                if (s) { corpusData = JSON.parse(s);
+                    renderCorpus();
+                    updateStats(); }
+            } catch (e) {}
+        }
+
+        function saveCorpus() {
+            try { localStorage.setItem(CORPUS_KEY, JSON.stringify(corpusData)); } catch (e) {}
+        }
+
+        function updateStats() {
+            const total = corpusData.length;
+            document.getElementById('statTotal').textContent = total;
+            const dialects = { yue: 0, sichuan: 0, dongbei: 0, henan: 0, hunan: 0 };
+            for (const item of corpusData) {
+                if (dialects[item.dialect] !== undefined) dialects[item.dialect]++;
+            }
+            document.getElementById('statYue').textContent = dialects.yue;
+            document.getElementById('statSichuan').textContent = dialects.sichuan;
+            document.getElementById('statDongbei').textContent = dialects.dongbei;
+            document.getElementById('statHenan').textContent = dialects.henan;
+            document.getElementById('statHunan').textContent = dialects.hunan;
+        }
+
+        function getDialectLabel(d) {
+            const map = {
+                yue: '粤语',
+                sichuan: '四川话',
+                dongbei: '东北话',
+                henan: '河南话',
+                hunan: '湖南话',
+                shanxi: '陕西话',
+                minnan: '闽南语'
+            };
+            return map[d] || d;
+        }
+
+        function renderCorpus() {
+            const el = document.getElementById('corpusList');
+            let filtered = corpusData;
+            if (corpusFilter !== 'all') {
+                filtered = corpusData.filter(item => item.dialect === corpusFilter);
+            }
+            if (filtered.length === 0) {
+                el.innerHTML = '<div class="empty-state"><span class="icon">📭</span>暂无语料，点击上方上传</div>';
+                return;
+            }
+            el.innerHTML = filtered.map((item, idx) => {
+                const realIdx = corpusData.indexOf(item);
+                const faved = item.fav ? 'faved' : '';
+                return '<div class="corpus-item">' +
+                    '<div class="info">' +
+                    '<span class="dialect-tag">' + getDialectLabel(item.dialect) + '</span> ' +
+                    '<span class="main-text">' + escHtml(item.text) + '</span>' +
+                    '<div class="trans-text">📌 ' + escHtml(item.tag || '未分类') + ' | 普通话: ' + escHtml(item.trans ||
+                        '—') + ' | 👍 ' + (item.votes || 0) + ' 票</div>' +
+                    '</div>' +
+                    '<div class="actions">' +
+                    '<button class="fav-btn ' + faved + '" onclick="toggleFav(' + realIdx +
+                    ')" title="收藏">⭐</button>' +
+                    '<button onclick="useCorpusText(' + realIdx + ')" title="用于翻译">📝</button>' +
+                    '</div>' +
+                    '</div>';
+            }).join('');
+        }
+
+        function filterCorpus(filter) {
+            corpusFilter = filter;
+            document.querySelectorAll('#filterTabs button').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === filter);
+            });
+            renderCorpus();
+        }
+
+        function toggleFav(idx) {
+            if (idx < 0 || idx >= corpusData.length) return;
+            corpusData[idx].fav = !corpusData[idx].fav;
+            saveCorpus();
+            renderCorpus();
+        }
+
+        function useCorpusText(idx) {
+            if (idx < 0 || idx >= corpusData.length) return;
+            const text = corpusData[idx].text;
+            closePage('pageArchive');
+            openPage('pageTrans');
+            document.getElementById('transInput').value = text;
+            // 自动翻译
+            setTimeout(() => doTranslate(), 300);
+        }
+
+        function uploadCorpus() {
+            const dialect = document.getElementById('archiveDialect').value;
+            const tag = document.getElementById('archiveTag').value.trim();
+            const text = document.getElementById('archiveText').value.trim();
+            const trans = document.getElementById('archiveTrans').value.trim();
+            if (!text) { alert('请输入方言文本'); return; }
+
+            corpusData.push({
+                dialect: dialect,
+                tag: tag || '未分类',
+                text: text,
+                trans: trans || '—',
+                votes: 0,
+                fav: false,
+                time: new Date().toLocaleString()
+            });
+            saveCorpus();
+            renderCorpus();
+            updateStats();
+            document.getElementById('archiveText').value = '';
+            document.getElementById('archiveTrans').value = '';
+            document.getElementById('archiveStatus').textContent = '✅ 上传成功！当前共 ' + corpusData.length + ' 条语料';
+            setTimeout(() => { document.getElementById('archiveStatus').textContent = ''; }, 3000);
+            // 驱动数字人
+            driveAvatarByText('上传语料：' + text);
+        }
+
+        function voteCorpus() {
+            if (corpusData.length === 0) { alert('暂无语料可投票'); return; }
+            const idx = Math.floor(Math.random() * corpusData.length);
+            corpusData[idx].votes = (corpusData[idx].votes || 0) + 1;
+            saveCorpus();
+            renderCorpus();
+            document.getElementById('archiveStatus').textContent = '👍 为 "' + corpusData[idx].text + '" 投了一票！';
+            setTimeout(() => { document.getElementById('archiveStatus').textContent = ''; }, 2000);
+        }
+
+        function exportCorpus() {
+            if (corpusData.length === 0) { alert('暂无数据可导出'); return; }
+            const data = JSON.stringify(corpusData, null, 2);
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '方言语料库_' + new Date().toISOString().slice(0, 10) + '.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            document.getElementById('archiveStatus').textContent = '📥 导出成功！';
+            setTimeout(() => { document.getElementById('archiveStatus').textContent = ''; }, 2000);
+        }
+
+        // ---- 学习模式 ----
+        function startStudy() {
+            if (corpusData.length === 0) {
+                document.getElementById('studyQuestion').textContent = '📭 暂无语料，请先上传';
+                document.getElementById('studyAnswer').textContent = '—';
+                document.getElementById('studyHint').textContent = '💡 上传语料后即可开始学习';
+                return;
+            }
+            studyIndex = Math.floor(Math.random() * corpusData.length);
+            studyRevealed = false;
+            const item = corpusData[studyIndex];
+            document.getElementById('studyQuestion').textContent = '🗣️ ' + item.text;
+            document.getElementById('studyAnswer').textContent = '—';
+            document.getElementById('studyAnswer').style.color = 'var(--text-lighter)';
+            document.getElementById('studyHint').textContent = '💡 点击「显示答案」查看普通话对照';
+            // 驱动数字人
+            driveAvatarByText(item.text);
+        }
+
+        function revealStudyAnswer() {
+            if (studyIndex < 0 || studyIndex >= corpusData.length) {
+                alert('请先点击「随机抽卡」');
+                return;
+            }
+            const item = corpusData[studyIndex];
+            document.getElementById('studyAnswer').textContent = '📖 ' + item.trans;
+            document.getElementById('studyAnswer').style.color = 'var(--primary)';
+            document.getElementById('studyHint').textContent = '✅ 已显示答案，继续学习吧！';
+            studyRevealed = true;
+        }
+
+        // ---- 方言导师（增强） ----
+        const tutorSystemPrompts = {
+            yue: '你是一位粤语方言导师，精通粤语和普通话。请用粤语和普通话双语教学，语气亲切幽默。用粤语常用词和语气词，如"嘅"、"咁"、"啦"、"啫"。',
+            sichuan: '你是一位四川话方言导师，精通四川话和普通话。请用四川话和普通话双语教学，语气热情豪爽。用四川话常用词和语气词，如"噻"、"嘛"、"哈"、"咯"。',
+            dongbei: '你是一位东北话方言导师，精通东北话和普通话。请用东北话和普通话双语教学，语气豪爽幽默。用东北话常用词和语气词，如"咋"、"整"、"嘎哈"、"呗"。',
+            henan: '你是一位河南话方言导师，精通河南话和普通话。请用河南话和普通话双语教学，语气朴实亲切。用河南话常用词和语气词，如"中"、"啥"、"恁"、"嘞"。',
+            hunan: '你是一位湖南话方言导师，精通湖南话和普通话。请用湖南话和普通话双语教学，语气热情直爽。用湖南话常用词和语气词，如"咯"、"啵"、"哒"、"噻"。'
+        };
+
+        const tutorResponses = {
+            yue: {
+                '你好怎么说': '「你好」喺粤语入面讲「你好」（nei5 hou2）！好简单㗎！',
+                '谢谢怎么说': '「谢谢」喺粤语入面讲「唔该」（m4 goi1）！如果系好感谢，可以讲「多谢」（do1 ze6）！',
+                '我爱你怎么说': '「我爱你」喺粤语入面讲「我愛你」（ngo5 oi3 nei5）！好浪漫㗎！',
+                '吃饭了吗怎么说': '「吃饭了吗」喺粤语入面讲「食咗饭未」（sik6 zo2 faan6 mei6）！',
+                '教我一句日常用语': '粤语日常用语：早晨（zou2 san4）——早上好！你好（nei5 hou2）——你好！唔该（m4 goi1）——谢谢！'
+            },
+            sichuan: {
+                '你好怎么说': '「你好」四川话讲「你好」（ni hao），但更地道的是「你好哇」或者「你好噻」！',
+                '谢谢怎么说': '「谢谢」四川话讲「谢咯」（xie lo）或者「多谢」（do xie）！',
+                '我爱你怎么说': '「我爱你」四川话讲「我愛你」（wo ai ni），但四川人更爱说「我稀罕你」！',
+                '吃饭了吗怎么说': '「吃饭了吗」四川话讲「你吃咯没得」（ni chi lo mei de）！',
+                '教我一句日常用语': '四川话日常用语：你好哇（ni hao wa）——你好！要得（yao de）——好的！安逸（an yi）——舒服！'
+            },
+            dongbei: {
+                '你好怎么说': '「你好」东北话讲「你好」（ni hao），但咱东北人爱说「你咋样啊」或者「你好啊」！',
+                '谢谢怎么说': '「谢谢」东北话讲「谢了啊」（xie le a）或者「多谢」（duo xie）！',
+                '我爱你怎么说': '「我爱你」东北话讲「我稀罕你」（wo xi han ni）！贼拉浪漫！',
+                '吃饭了吗怎么说': '「吃饭了吗」东北话讲「吃了吗您」（chi le ma nin）或者「干哈呢」！',
+                '教我一句日常用语': '东北话日常用语：你咋样啊（ni za yang a）——你好吗！干哈（gan ha）——干什么！贼好（zei hao）——非常好！'
+            },
+            henan: {
+                '你好怎么说': '「你好」河南话讲「你好」（ni hao），更地道的是「中」（zhong）！表示好的、行！',
+                '谢谢怎么说': '「谢谢」河南话讲「谢了」（xie le）或者「多谢」（duo xie）！',
+                '我爱你怎么说': '「我爱你」河南话讲「我愛你」（wo ai ni），河南人表达爱意很直接！',
+                '吃饭了吗怎么说': '「吃饭了吗」河南话讲「吃嘞冇」（chi lei mao）！',
+                '教我一句日常用语': '河南话日常用语：中（zhong）——好、行！啥（sha）——什么！恁好（nen hao）——你好！'
+            },
+            hunan: {
+                '你好怎么说': '「你好」湖南话讲「你好」（ni hao），更地道的是「你好咯」（ni hao lo）！',
+                '谢谢怎么说': '「谢谢」湖南话讲「多谢哒」（duo xie da）或者「谢哒」（xie da）！',
+                '我爱你怎么说': '「我爱你」湖南话讲「我愛你」（wo ai ni），湖南人表达感情很火热！',
+                '吃饭了吗怎么说': '「吃饭了吗」湖南话讲「你恰饭了冇」（ni qia fan le mao）！',
+                '教我一句日常用语': '湖南话日常用语：你好咯（ni hao lo）——你好！恰饭（qia fan）——吃饭！好不咯（hao bu lo）——好不好？'
+            }
+        };
+
+        function askTutor(question) {
+            document.getElementById('tutorInput').value = question;
+            talkToTutor();
+        }
+
+        async function talkToTutor() {
+            const dialect = document.getElementById('tutorDialect').value;
+            const input = document.getElementById('tutorInput').value.trim();
+            if (!input) { alert('请输入你想说的话或选择快捷问题'); return; }
+
+            const chatBox = document.getElementById('tutorChat');
+            chatBox.innerHTML += '<div class="chat-msg user"><span class="role-label">👤 你</span>' + escHtml(input) + '</div>';
+            document.getElementById('tutorInput').value = '';
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            chatBox.innerHTML +=
+                '<div class="chat-msg assistant" id="tutorLoading"><span class="role-label">🧑‍🏫 导师</span>思考中...</div>';
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            // 模拟回复
+            const respMap = tutorResponses[dialect] || tutorResponses['yue'];
+            let reply = respMap[input] || respMap['教我一句日常用语'] ||
+                '你好！我是你的方言导师。你可以问我 "你好怎么说"、"谢谢怎么说" 等，或者点击快捷问题！';
+
+            // 如果输入包含关键词，智能匹配
+            const lower = input.toLowerCase();
+            if (lower.includes('你好')) reply = respMap['你好怎么说'] || reply;
+            else if (lower.includes('谢谢') || lower.includes('多谢')) reply = respMap['谢谢怎么说'] || reply;
+            else if (lower.includes('爱你') || lower.includes('喜欢')) reply = respMap['我爱你怎么说'] || reply;
+            else if (lower.includes('吃饭') || lower.includes('吃了吗')) reply = respMap['吃饭了吗怎么说'] || reply;
+            else if (lower.includes('日常') || lower.includes('用语') || lower.includes('教')) reply = respMap[
+            '教我一句日常用语'] || reply;
+
+            await new Promise(r => setTimeout(r, 500 + Math.random() * 400));
+
+            const loading = document.getElementById('tutorLoading');
+            if (loading) loading.remove();
+            chatBox.innerHTML += '<div class="chat-msg assistant"><span class="role-label">🧑‍🏫 导师</span>' + reply + '</div>';
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            // 驱动数字人
+            driveAvatarByText(reply);
+        }
+
+        // =============================================================
+        // 8. 初始化
+        // =============================================================
+        loadConfigToUI();
+        loadAsrHist();
+        loadCorpus();
+        loadTransHistory();
+
+        document.getElementById('btnToneEval').disabled = true;
+
+        console.log('✅ AI全能助手已启动！');
+        console.log('📌 语音识别结果将自动驱动数字人表情和动作。');
+        console.log('📌 方言互译和数字档案已增强，支持历史记录、收藏、学习模式等。');
+        console.log('📌 请确保在 HTTPS 或 localhost 下运行，否则麦克风无法使用。');
+    </script>
+</body>
+</html>

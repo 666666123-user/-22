@@ -1,5 +1,0 @@
-.container{padding:120rpx 60rpx;background:#f5f7fa;min-height:100vh}
-.title{font-size:48rpx;font-weight:700;color:#333;text-align:center;margin-bottom:80rpx}
-.input-box{margin-bottom:60rpx}
-.input{height:90rpx;border-bottom:2rpx solid #eee;font-size:30rpx;margin-bottom:30rpx}
-.reg-btn{background:#4676fa;color:#fff;border-radius:50rpx;height:90rpx;line-height:90rpx}

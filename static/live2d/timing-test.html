@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>Live2D Timing Test</title>
+    <style>
+        body { margin: 0; padding: 20px; background: #f0f4ff; font-family: monospace; }
+        #log { white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <h1>Live2D Timing Test</h1>
+    <div id="log"></div>
+    
+    <script src="/static/live2d/live2d-widget/dist/live2d.min.js"></script>
+    <script>
+        function log(msg) {
+            document.getElementById('log').innerHTML += msg + '\n';
+            console.log(msg);
+        }
+        
+        log('Before Live2D.init()');
+        log('Live2D.Live2DModelWebGL:', typeof Live2D.Live2DModelWebGL);
+        
+        const result = Live2D.init();
+        log('Live2D.init() returned:', result);
+        
+        log('After Live2D.init()');
+        log('Live2D.Live2DModelWebGL:', typeof Live2D.Live2DModelWebGL);
+        
+        setTimeout(() => {
+            log('After 100ms');
+            log('Live2D.Live2DModelWebGL:', typeof Live2D.Live2DModelWebGL);
+        }, 100);
+        
+        setTimeout(() => {
+            log('After 500ms');
+            log('Live2D.Live2DModelWebGL:', typeof Live2D.Live2DModelWebGL);
+        }, 500);
+    </script>
+</body>
+</html>

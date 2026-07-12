@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>Live2D Test</title>
+    <link rel="stylesheet" href="/static/live2d/live2d-widget/dist/waifu.css">
+    <script type="module">
+        console.log('Loading waifu-tips.js...');
+        import('/static/live2d/live2d-widget/dist/waifu-tips.js').then(() => {
+            console.log('waifu-tips.js loaded');
+            console.log('initWidget:', typeof window.initWidget);
+            if (typeof window.initWidget === 'function') {
+                window.initWidget({
+                    waifuPath: '/static/live2d/live2d-widget/dist/waifu-tips.json',
+                    cdnPath: '/static/live2d/',
+                    cubism2Path: '/static/live2d/live2d-widget/dist/live2d.min.js',
+                    cubism5Path: 'https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js',
+                    model: { jsonPath: '/static/live2d/miku/miku.model.json' },
+                    tools: ['switch-model', 'photo', 'info', 'quit'],
+                    logLevel: 'trace',
+                    drag: true
+                });
+            }
+        }).catch(err => {
+            console.error('Failed to load waifu-tips.js:', err);
+        });
+    </script>
+</head>
+<body>
+    <h1>Live2D Test Page</h1>
+</body>
+</html>

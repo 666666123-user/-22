@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>Live2D Simple Test 2</title>
+    <style>
+        body { margin: 0; padding: 0; background: #f0f4ff; }
+        canvas { border: 1px solid #ccc; display: block; margin: 50px auto; }
+        #log { margin: 20px; padding: 20px; background: #fff; border: 1px solid #ccc; }
+    </style>
+</head>
+<body>
+    <h1 style="text-align: center; padding-top: 50px;">Live2D Simple Test 2</h1>
+    <canvas id="live2d" width="400" height="400"></canvas>
+    <div id="log"></div>
+    
+    <script src="/static/live2d/live2d-widget/dist/live2d.min.js"></script>
+    <script>
+        function log(msg) {
+            document.getElementById('log').innerHTML += '<p>' + msg + '</p>';
+            console.log(msg);
+        }
+        
+        log('Live2D loaded');
+        log('Live2D type:', typeof Live2D);
+        
+        Live2D.init();
+        log('Live2D.init() called');
+        
+        log('Live2D.Live2DModelWebGL:', typeof Live2D.Live2DModelWebGL);
+        
+        const gl = document.getElementById('live2d').getContext('webgl2', { premultipliedAlpha: true, preserveDrawingBuffer: true });
+        log('WebGL context:', gl);
+        
+        Live2D.setGL(gl);
+        log('Live2D.setGL() called');
+        
+        gl.clearColor(0.0, 0.0, 0.0, 0.0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        
+        async function loadModel() {
+            try {
+                log('Fetching model JSON...');
+                const response = await fetch('/static/live2d/miku/miku.model.json');
+                const modelJson = await response.json();
+                log('Model JSON loaded');
+                
+                const modelPath = '/static/live2d/miku/' + modelJson.model;
+                log('Loading MOC file:', modelPath);
+                const mocResponse = await fetch(modelPath);
+                const arrayBuffer = await mocResponse.arrayBuffer();
+                log('MOC file loaded, size:', arrayBuffer.byteLength);
+                
+                log('Creating Live2DModelWebGL...');
+                const model = Live2D.Live2DModelWebGL.loadModel(arrayBuffer);
+                log('Model created:', model);
+                
+                for (let i = 0; i < modelJson.textures.length; i++) {
+                    const texPath = '/static/live2d/miku/' + modelJson.textures[i];
+                    log('Loading texture ' + i + ':', texPath);
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    await new Promise((resolve, reject) => {
+                        img.onload = resolve;
+                        img.onerror = reject;
+                        img.src = texPath;
+                    });
+                    log('Texture ' + i + ' loaded:', img.width + 'x' + img.height);
+                    
+                    gl.activeTexture(gl.TEXTURE0 + i);
+                    const texture = gl.createTexture();
+                    gl.bindTexture(gl.TEXTURE_2D, texture);
+                    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+                    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+                    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+                    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+                    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+                    
+                    model.setTexture(i, texture);
+                    log('Texture ' + i + ' set');
+                }
+                
+                model.setMatrix([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+                model.update();
+                model.draw();
+                log('Model drawn!');
+                
+                let frame = 0;
+                function animate() {
+                    gl.clear(gl.COLOR_BUFFER_BIT);
+                    model.setParamFloat('PARAM_ANGLE_X', Math.sin(frame * 0.05) * 0.3);
+                    model.setParamFloat('PARAM_ANGLE_Y', Math.cos(frame * 0.03) * 0.3);
+                    model.setParamFloat('PARAM_BREATH', Math.sin(frame * 0.1) * 0.5 + 0.5);
+                    model.update();
+                    model.draw();
+                    frame++;
+                    requestAnimationFrame(animate);
+                }
+                animate();
+                log('Animation started');
+                
+            } catch (err) {
+                log('Error:', err);
+                console.error('Error:', err);
+            }
+        }
+        
+        loadModel();
+    </script>
+</body>
+</html>

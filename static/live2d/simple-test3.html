@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>Live2D Simple Test 3</title>
+    <style>
+        body { margin: 0; padding: 0; background: #f0f4ff; }
+        canvas { border: 1px solid #ccc; display: block; margin: 50px auto; }
+        #log { margin: 20px; padding: 20px; background: #fff; border: 1px solid #ccc; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <h1 style="text-align: center; padding-top: 50px;">Live2D Simple Test 3</h1>
+    <canvas id="live2d" width="400" height="400"></canvas>
+    <div id="log"></div>
+    
+    <script>
+        function log(msg) {
+            document.getElementById('log').innerHTML += '<p>' + msg + '</p>';
+            console.log(msg);
+        }
+        
+        const script = document.createElement('script');
+        script.src = '/static/live2d/live2d-widget/dist/live2d.min.js';
+        script.onload = async () => {
+            try {
+                log('Live2D loaded, version:', Live2D.getVersionStr());
+                
+                const gl = document.getElementById('live2d').getContext('webgl2', { 
+                    premultipliedAlpha: true, 
+                    preserveDrawingBuffer: true 
+                });
+                if (!gl) {
+                    log('WebGL 2 not supported, trying WebGL 1');
+                    gl = document.getElementById('live2d').getContext('webgl');
+                }
+                log('WebGL context:', gl);
+                
+                Live2D.init();
+                log('Live2D.init() called');
+                
+                Live2D.setGL(gl);
+                log('Live2D.setGL() called');
+                
+                gl.clearColor(0.0, 0.0, 0.0, 0.0);
+                gl.clear(gl.COLOR_BUFFER_BIT);
+                
+                log('Fetching model JSON...');
+                const response = await fetch('/static/live2d/miku/miku.model.json');
+                const modelJson = await response.json();
+                log('Model JSON:', JSON.stringify(modelJson));
+                
+                const modelPath = '/static/live2d/miku/' + modelJson.model;
+                log('Loading MOC file:', modelPath);
+                const mocResponse = await fetch(modelPath);
+                const arrayBuffer = await mocResponse.arrayBuffer();
+                log('MOC file loaded, size:', arrayBuffer.byteLength);
+                
+                log('Live2D.Live2DModelWebGL:', typeof Live2D.Live2DModelWebGL);
+                log('Calling Live2D.Live2DModelWebGL.loadModel()...');
+                
+                const model = Live2D.Live2DModelWebGL.loadModel(arrayBuffer);
+                log('Model result:', model);
+                
+                if (model) {
+                    log('Model type:', typeof model);
+                    log('Model keys:', Object.keys(model));
+                    
+                    for (let i = 0; i < modelJson.textures.length; i++) {
+                        const texPath = '/static/live2d/miku/' + modelJson.textures[i];
+                        log('Loading texture ' + i + ':', texPath);
+                        const img = new Image();
+                        img.crossOrigin = 'anonymous';
+                        await new Promise((resolve, reject) => {
+                            img.onload = () => resolve();
+                            img.onerror = () => reject(new Error('Failed to load texture'));
+                            img.src = texPath;
+                        });
+                        log('Texture ' + i + ' loaded:', img.width + 'x' + img.height);
+                        
+                        gl.activeTexture(gl.TEXTURE0 + i);
+                        const texture = gl.createTexture();
+                        gl.bindTexture(gl.TEXTURE_2D, texture);
+                        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+                        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+                        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+                        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+                        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+                        
+                        model.setTexture(i, texture);
+                        log('Texture ' + i + ' set');
+                    }
+                    
+                    const matrix = [
+                        1, 0, 0, 0,
+                        0, 1, 0, 0,
+                        0, 0, 1, 0,
+                        0, 0, 0, 1
+                    ];
+                    model.setMatrix(matrix);
+                    log('Matrix set');
+                    
+                    model.update();
+                    log('Model updated');
+                    
+                    model.draw();
+                    log('Model drawn!');
+                    
+                    let frame = 0;
+                    function animate() {
+                        gl.clear(gl.COLOR_BUFFER_BIT);
+                        model.setParamFloat('PARAM_ANGLE_X', Math.sin(frame * 0.05) * 0.3);
+                        model.setParamFloat('PARAM_ANGLE_Y', Math.cos(frame * 0.03) * 0.3);
+                        model.setParamFloat('PARAM_BREATH', Math.sin(frame * 0.1) * 0.5 + 0.5);
+                        model.update();
+                        model.draw();
+                        frame++;
+                        requestAnimationFrame(animate);
+                    }
+                    animate();
+                    log('Animation started');
+                } else {
+                    log('ERROR: loadModel returned null!');
+                    log('Live2D error:', Live2D.getError());
+                }
+                
+            } catch (err) {
+                log('ERROR:', err.message);
+                log('Stack:', err.stack);
+                console.error('Error:', err);
+            }
+        };
+        script.onerror = (e) => {
+            log('Failed to load live2d.min.js:', e);
+        };
+        document.head.appendChild(script);
+    </script>
+</body>
+</html>

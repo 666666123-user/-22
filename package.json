@@ -1,0 +1,11 @@
+{
+  "dependencies": {
+    "live2d-widget": "^3.1.4",
+    "live2d-widget-model-haruto": "^1.0.5",
+    "live2d-widget-model-hibiki": "^1.0.5",
+    "live2d-widget-model-hijiki": "^1.0.5",
+    "live2d-widget-model-koharu": "^1.0.5",
+    "live2d-widget-model-miku": "^1.0.5",
+    "live2d-widget-model-shizuku": "^1.0.5"
+  }
+}

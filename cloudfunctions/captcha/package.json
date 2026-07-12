@@ -1,9 +1,0 @@
-{
-  "name": "captcha",
-  "version": "1.0.0",
-  "description": "生成随机验证码",
-  "main": "index.js",
-  "dependencies": {
-    "wx-server-sdk": "~2.4.0"
-  }
-}

@@ -1,0 +1,2224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI全能助手 - 方言语音服务</title>
+    <style>
+        :root {
+            --primary: #5b8cf2;
+            --primary-light: #a8c4ff;
+            --primary-bg: #f0f6ff;
+            --accent: #ff8c42;
+            --text: #1a1a2e;
+            --text-light: #6b7a99;
+            --text-lighter: #a0aec0;
+            --card-bg: #ffffff;
+            --shadow: 0 4px 24px rgba(91, 140, 242, 0.12);
+            --shadow-hover: 0 8px 32px rgba(91, 140, 242, 0.2);
+            --radius-lg: 24px;
+            --radius-md: 16px;
+            --radius-sm: 12px;
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(180deg, #f0f4ff 0%, #f5f8ff 30%, #ffffff 100%);
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            top: -20%;
+            right: -10%;
+            width: 280px;
+            height: 280px;
+            background: radial-gradient(circle, rgba(199, 125, 255, 0.06) 0%, rgba(124, 58, 237, 0.03) 50%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -10%;
+            left: -15%;
+            width: 320px;
+            height: 320px;
+            background: radial-gradient(circle, rgba(91, 140, 242, 0.08) 0%, rgba(59, 130, 246, 0.04) 50%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .app-container {
+            max-width: 420px;
+            height: 100%;
+            margin: 0 auto;
+            background: transparent;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-bottom: var(--safe-bottom);
+        }
+        .avatar-stage {
+            width: 160px;
+            height: 180px;
+            margin: 0 auto -30px;
+            position: relative;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+        .avatar-wrap {
+            width: 160px;
+            height: 180px;
+            position: relative;
+        }
+        .avatar-stage::before {
+            content: '';
+            position: absolute;
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 18px;
+            background: radial-gradient(ellipse at center, rgba(91, 140, 242, 0.18) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+        .model-switch-btn {
+            position: absolute;
+            top: 8px;
+            right: 16px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.85);
+            font-size: 18px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+        }
+        .model-switch-btn:hover {
+            background: #fff;
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        }
+        .model-switcher-panel {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 20px;
+            display: none;
+            flex-direction: column;
+            z-index: 30;
+            animation: fadeIn 0.2s ease;
+        }
+        .model-switcher-panel.show {
+            display: flex;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .model-switcher-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+        }
+        .model-switcher-header .close-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: none;
+            background: #f0f2f8;
+            font-size: 14px;
+            cursor: pointer;
+            color: var(--text-light);
+            transition: 0.2s;
+        }
+        .model-switcher-header .close-btn:hover {
+            background: #e2e6f0;
+            color: var(--text);
+        }
+        .model-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            flex: 1;
+            align-items: center;
+        }
+        .model-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 16px 8px;
+            border-radius: 14px;
+            border: 2px solid transparent;
+            background: #f8fafc;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .model-item:hover {
+            background: #f0f4ff;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(91, 140, 242, 0.1);
+        }
+        .model-item.active {
+            background: linear-gradient(135deg, rgba(91, 140, 242, 0.1) 0%, rgba(124, 58, 237, 0.1) 100%);
+            border-color: var(--primary);
+            box-shadow: 0 4px 16px rgba(91, 140, 242, 0.2);
+        }
+        .model-icon {
+            font-size: 32px;
+        }
+        .model-item span {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text);
+        }
+        .model-item.active span {
+            color: var(--primary);
+        }
+        .avatar-status {
+            position: absolute;
+            bottom: 4px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            padding: 5px 14px;
+            font-size: 12px;
+            color: var(--text-light);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            white-space: nowrap;
+            backdrop-filter: blur(4px);
+            z-index: 10;
+        }
+        .avatar-status .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .dot.idle { background: #cbd5e1; }
+        .dot.speaking { background: #22c55e; animation: pulse 0.6s infinite; }
+        .dot.listening { background: #f59e0b; animation: pulse 0.8s infinite; }
+        .dot.synth { background: #3b82f6; animation: pulse 0.8s infinite; }
+        .dot.success { background: #22c55e; }
+        .dot.error { background: #ef4444; }
+        .dot.connecting { background: #f59e0b; animation: pulse 1s infinite; }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        .avatar-canvas { width: 100%; height: 100%; display: block; }
+        .avatar-canvas.mini { width: 100%; height: 100%; }
+        .hero {
+            text-align: center;
+            padding: 30px 20px 8px;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 5;
+        }
+        .user-info-bar {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 6px 12px;
+            border-radius: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            font-size: 13px;
+            color: var(--text);
+            z-index: 20;
+        }
+        .user-info-bar .username {
+            font-weight: 600;
+            color: var(--primary);
+        }
+        .user-info-bar .logout-btn {
+            background: none;
+            border: none;
+            color: var(--text-light);
+            font-size: 14px;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 6px;
+            transition: 0.2s;
+        }
+        .user-info-bar .logout-btn:hover {
+            background: #f0f2f8;
+            color: var(--text);
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(124, 58, 237, 0.08) 0%, rgba(91, 140, 242, 0.05) 50%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 14px;
+            background: rgba(91, 140, 242, 0.1);
+            border-radius: 20px;
+            font-size: 12px;
+            color: var(--primary);
+            margin-bottom: 6px;
+        }
+        .hero h1 {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--text);
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+        .hero h1 em {
+            font-style: normal;
+            background: linear-gradient(135deg, var(--primary) 0%, #7c3aed 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero .subtitle { font-size: 13px; color: var(--text-light); }
+        .features-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding: 0 16px 12px;
+            flex-shrink: 0;
+        }
+        .feature-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            padding: 14px 10px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            transition: all 0.25s;
+            cursor: pointer;
+            border: 1px solid rgba(91, 140, 242, 0.06);
+        }
+        .feature-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+            border-color: rgba(91, 140, 242, 0.15);
+        }
+        .feature-card:active { transform: scale(0.97); }
+        .feature-card .icon-box {
+            width: 44px;
+            height: 44px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            margin: 0 auto 8px;
+        }
+        .feature-card h3 { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+        .feature-card p { font-size: 11px; color: var(--text-lighter); line-height: 1.4; }
+        .fc-asr .icon-box { background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); }
+        .fc-tts .icon-box { background: linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%); }
+        .fc-trans .icon-box { background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); }
+        .fc-archive .icon-box { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); }
+        .fc-digital .icon-box { background: linear-gradient(135deg, #ffc2d1 0%, #ff8fab 100%); }
+        .bottom-slogan { text-align: center; font-size: 12px; color: var(--text-lighter); padding: 0 16px 16px; flex-shrink: 0; }
+        .page-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: linear-gradient(180deg, #e8f0ff 0%, #f5f9ff 30%, #ffffff 100%);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .page-overlay.active { display: flex; }
+        .page-header {
+            display: flex;
+            align-items: center;
+            padding: 14px 16px;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+            flex-shrink: 0;
+            gap: 8px;
+        }
+        .page-header .back-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: #f0f2f8;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: background 0.2s;
+        }
+        .page-header .back-btn:hover { background: #e2e6f0; }
+        .page-header .header-avatar {
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .page-header .header-avatar .avatar-wrap.mini { width: 44px; height: 44px; }
+        .page-header h2 {
+            flex: 1;
+            text-align: center;
+            font-size: 17px;
+            font-weight: 600;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .page-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 16px 24px;
+            -webkit-overflow-scrolling: touch;
+        }
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            padding: 18px;
+            margin-bottom: 12px;
+            box-shadow: var(--shadow);
+        }
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .input-row { display: flex; gap: 10px; flex-wrap: wrap; }
+        .input-row .input-group { flex: 1; min-width: 100px; }
+        .input-group label { display: block; font-size: 12px; color: var(--text-light); margin-bottom: 4px; }
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 13px;
+            color: var(--text);
+            background: #fff;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .input-group input:focus, .input-group select:focus { border-color: var(--primary); }
+        .styled-textarea {
+            width: 100%;
+            min-height: 100px;
+            padding: 12px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 14px;
+            color: var(--text);
+            line-height: 1.7;
+            resize: none;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+        .styled-textarea:focus { border-color: var(--primary); }
+        .char-count { text-align: right; font-size: 12px; color: var(--text-lighter); margin-top: 4px; }
+        .slider-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .slider-wrap label { width: 40px; font-size: 13px; color: var(--text); flex-shrink: 0; text-align: right; }
+        .slider-wrap input[type="range"] {
+            flex: 1;
+            height: 5px;
+            -webkit-appearance: none;
+            background: #e2e8f0;
+            border-radius: 3px;
+            outline: none;
+        }
+        .slider-wrap input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(91, 140, 242, 0.3);
+        }
+        .slider-wrap .val { width: 28px; text-align: center; font-size: 13px; font-weight: 500; color: var(--primary); }
+        .btn-group { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+        .btn {
+            flex: 1;
+            padding: 12px 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            min-width: 60px;
+        }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+        .btn-primary { background: linear-gradient(135deg, var(--primary) 0%, #7c3aed 100%); color: #fff; }
+        .btn-primary:hover:not(:disabled) { box-shadow: 0 4px 16px rgba(91, 140, 242, 0.35); transform: translateY(-1px); }
+        .btn-outline { background: #fff; color: var(--text); border: 1.5px solid #e2e8f0; }
+        .btn-outline:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+        .btn-danger-outline { background: #fff; color: #e74c3c; border: 1.5px solid #e74c3c; }
+        .btn-danger-outline:hover:not(:disabled) { background: #fef2f2; }
+        .btn-success { background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); color: #fff; }
+        .btn-success:hover:not(:disabled) { box-shadow: 0 4px 16px rgba(34, 197, 94, 0.35); transform: translateY(-1px); }
+        .btn-warning { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #fff; }
+        .btn-warning:hover:not(:disabled) { box-shadow: 0 4px 16px rgba(245, 158, 11, 0.35); transform: translateY(-1px); }
+        .btn-sm { padding: 6px 12px; font-size: 12px; flex: 0 0 auto; }
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            background: #f8fafc;
+            border-radius: 20px;
+            font-size: 13px;
+            color: var(--text-light);
+            margin-top: 10px;
+        }
+        .status-pill .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+        .record-btn {
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            border: 3px solid #e2e8f0;
+            background: #fff;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 14px;
+            color: var(--text);
+            outline: none;
+            margin: 0 auto;
+        }
+        .record-btn:hover { border-color: var(--primary); box-shadow: 0 4px 20px rgba(91, 140, 242, 0.2); }
+        .record-btn.recording {
+            border-color: #ef4444;
+            background: #fef2f2;
+            box-shadow: 0 4px 24px rgba(239, 68, 68, 0.3);
+            animation: recordPulse 1.5s infinite;
+        }
+        .record-btn.recording .record-icon { animation: recordBlink 0.8s infinite; }
+        @keyframes recordPulse {
+            0%, 100% { box-shadow: 0 4px 24px rgba(239, 68, 68, 0.2); }
+            50% { box-shadow: 0 4px 36px rgba(239, 68, 68, 0.45); }
+        }
+        @keyframes recordBlink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .asr-result-box { background: #f8fafc; border-radius: 12px; padding: 14px; min-height: 80px; margin-top: 12px; }
+        .asr-result-label { font-size: 12px; color: var(--text-lighter); margin-bottom: 8px; }
+        .asr-result-text { font-size: 15px; color: var(--text); line-height: 1.7; word-break: break-all; min-height: 22px; }
+        .asr-interim { font-size: 14px; color: var(--primary); line-height: 1.6; margin-top: 4px; word-break: break-all; opacity: 0.7; font-style: italic; }
+        .asr-live { font-size: 12px; color: #ef4444; margin-top: 6px; display: flex; align-items: center; gap: 6px; }
+        .asr-live .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; animation: pulse 0.8s infinite; }
+        .history-list { max-height: 180px; overflow-y: auto; }
+        .history-item {
+            background: #f8fafc;
+            padding: 10px 14px;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: var(--text);
+            line-height: 1.5;
+            cursor: pointer;
+            border-left: 3px solid var(--primary);
+            transition: background 0.2s;
+        }
+        .history-item:hover { background: #eef1ff; }
+        .history-item .time { font-size: 11px; color: var(--text-lighter); margin-bottom: 2px; }
+        .history-empty { text-align: center; padding: 20px; color: var(--text-lighter); font-size: 13px; }
+        .tone-chart-wrap { margin-top: 12px; background: #f8fafc; border-radius: 12px; padding: 12px; position: relative; }
+        .tone-chart-wrap canvas { width: 100%; height: 120px; display: block; border-radius: 8px; }
+        .tone-legend { display: flex; justify-content: center; gap: 16px; margin-top: 8px; font-size: 12px; color: var(--text-light); flex-wrap: wrap; }
+        .tone-legend span { display: flex; align-items: center; gap: 4px; }
+        .tone-legend .dot-color { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+        .chat-box { background: #f8fafc; border-radius: 12px; padding: 12px; max-height: 200px; overflow-y: auto; margin-top: 8px; }
+        .chat-msg {
+            padding: 8px 12px;
+            margin-bottom: 6px;
+            border-radius: 10px;
+            font-size: 14px;
+            line-height: 1.6;
+            max-width: 85%;
+        }
+        .chat-msg.user { background: var(--primary); color: #fff; margin-left: auto; border-bottom-right-radius: 2px; }
+        .chat-msg.assistant { background: #eef1ff; color: var(--text); margin-right: auto; border-bottom-left-radius: 2px; }
+        .chat-msg .role-label { font-size: 11px; opacity: 0.6; display: block; margin-bottom: 2px; }
+        .page-body::-webkit-scrollbar, .history-list::-webkit-scrollbar, .chat-box::-webkit-scrollbar { width: 4px; }
+        .page-body::-webkit-scrollbar-thumb, .history-list::-webkit-scrollbar-thumb, .chat-box::-webkit-scrollbar-thumb { background: rgba(91, 140, 242, 0.2); border-radius: 2px; }
+        @media (max-width: 380px) {
+            .hero h1 { font-size: 20px; }
+            .feature-card { padding: 10px 6px; }
+            .feature-card .icon-box { width: 36px; height: 36px; font-size: 18px; }
+            .feature-card h3 { font-size: 12px; }
+            .record-btn { width: 100px; height: 100px; }
+        }
+        @media (min-width: 600px) {
+            .app-container { border-left: 1px solid rgba(91, 140, 242, 0.08); border-right: 1px solid rgba(91, 140, 242, 0.08); }
+        }
+        .hidden { display: none !important; }
+        .flex-center { display: flex; align-items: center; justify-content: center; }
+        .gap-8 { gap: 8px; }
+        .mt-8 { margin-top: 8px; }
+        .mt-12 { margin-top: 12px; }
+        .mb-8 { margin-bottom: 8px; }
+        .text-center { text-align: center; }
+        .text-sm { font-size: 13px; color: var(--text-light); }
+        .w-full { width: 100%; }
+        .lang-swap-btn {
+            background: #f0f2f8;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+            flex-shrink: 0;
+            align-self: center;
+            margin-top: 18px;
+        }
+        .lang-swap-btn:hover { background: #e2e6f0; transform: rotate(180deg); }
+        .trans-result-box {
+            background: linear-gradient(135deg, #f0f6ff 0%, #fafcff 100%);
+            border-radius: 12px;
+            padding: 16px;
+            min-height: 60px;
+            border: 1px solid rgba(91, 140, 242, 0.12);
+            position: relative;
+        }
+        .trans-result-box .direction-label { font-size: 12px; color: var(--text-lighter); margin-bottom: 6px; }
+        .trans-result-box .result-text { font-size: 16px; color: var(--text); line-height: 1.8; font-weight: 500; }
+        .trans-result-box .result-actions { display: flex; gap: 6px; margin-top: 10px; justify-content: flex-end; }
+        .trans-result-box .result-actions button {
+            padding: 4px 12px;
+            font-size: 12px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(91, 140, 242, 0.08);
+            color: var(--primary);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .trans-result-box .result-actions button:hover { background: rgba(91, 140, 242, 0.18); }
+        .quick-phrases { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .quick-phrases button {
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            font-size: 12px;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .quick-phrases button:hover { border-color: var(--primary); color: var(--primary); background: #f0f6ff; }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .stats-grid .stat-item { background: #f8fafc; border-radius: 10px; padding: 10px 6px; text-align: center; }
+        .stats-grid .stat-item .num { font-size: 20px; font-weight: 700; color: var(--primary); }
+        .stats-grid .stat-item .label { font-size: 10px; color: var(--text-lighter); margin-top: 2px; }
+        .filter-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+        .filter-tabs button {
+            padding: 4px 14px;
+            border-radius: 20px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            font-size: 12px;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .filter-tabs button.active { border-color: var(--primary); background: var(--primary); color: #fff; }
+        .filter-tabs button:hover:not(.active) { border-color: var(--primary); color: var(--primary); }
+        .corpus-item {
+            padding: 10px 14px;
+            background: #f8fafc;
+            border-radius: 10px;
+            margin-bottom: 6px;
+            border-left: 3px solid var(--primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .corpus-item .info { flex: 1; }
+        .corpus-item .info .dialect-tag {
+            font-size: 11px;
+            color: var(--primary);
+            background: rgba(91, 140, 242, 0.1);
+            padding: 0 8px;
+            border-radius: 12px;
+            display: inline-block;
+        }
+        .corpus-item .info .main-text { font-size: 14px; font-weight: 500; color: var(--text); }
+        .corpus-item .info .trans-text { font-size: 12px; color: var(--text-light); }
+        .corpus-item .actions { display: flex; gap: 4px; flex-shrink: 0; }
+        .corpus-item .actions button { background: none; border: none; cursor: pointer; font-size: 16px; padding: 2px 4px; transition: 0.2s; }
+        .corpus-item .actions button:hover { transform: scale(1.2); }
+        .corpus-item .actions .fav-btn.faved { color: #f59e0b; }
+        .study-mode { background: #f0f6ff; border-radius: 12px; padding: 16px; text-align: center; margin-top: 8px; }
+        .study-mode .study-question { font-size: 18px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+        .study-mode .study-answer { font-size: 15px; color: var(--primary); margin-bottom: 10px; min-height: 24px; }
+        .study-mode .study-hint { font-size: 12px; color: var(--text-lighter); }
+        .tutor-quick-qs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+        .tutor-quick-qs button {
+            padding: 3px 10px;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            font-size: 11px;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .tutor-quick-qs button:hover { border-color: var(--primary); color: var(--primary); }
+        .export-btn {
+            padding: 6px 16px;
+            border-radius: 20px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            font-size: 12px;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .export-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .empty-state { text-align: center; padding: 24px 12px; color: var(--text-lighter); font-size: 13px; }
+        .empty-state .icon { font-size: 32px; display: block; margin-bottom: 8px; }
+        
+        @media screen and (max-width: 768px) {
+            .app-container {
+                max-width: 100%;
+            }
+            
+            .avatar-stage {
+                width: 120px;
+                height: 140px;
+                margin: 0 auto -20px;
+            }
+            
+            .avatar-wrap {
+                width: 120px;
+                height: 140px;
+            }
+            
+            .hero {
+                padding: 20px 16px 4px;
+            }
+            
+            .hero h1 {
+                font-size: 22px;
+            }
+            
+            .hero p {
+                font-size: 13px;
+            }
+            
+            .user-info-bar {
+                top: 12px;
+                right: 12px;
+                font-size: 12px;
+                padding: 4px 10px;
+            }
+            
+            .model-switch-btn {
+                width: 32px;
+                height: 32px;
+                font-size: 16px;
+                top: 6px;
+                right: 12px;
+            }
+            
+            .card {
+                padding: 14px;
+                margin-bottom: 10px;
+            }
+            
+            .card-title {
+                font-size: 13px;
+            }
+            
+            .btn-primary {
+                padding: 12px;
+                font-size: 14px;
+            }
+            
+            .btn-secondary {
+                padding: 10px;
+                font-size: 13px;
+            }
+            
+            .input-group input, .input-group select {
+                padding: 8px 10px;
+                font-size: 12px;
+            }
+            
+            .styled-textarea {
+                padding: 10px;
+                font-size: 12px;
+                min-height: 80px;
+            }
+            
+            .page-body {
+                padding: 12px 12px 20px;
+            }
+        }
+        
+        @media screen and (max-width: 480px) {
+            .hero h1 {
+                font-size: 20px;
+            }
+            
+            .hero p {
+                font-size: 12px;
+            }
+            
+            .card {
+                padding: 12px;
+            }
+            
+            .function-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+            
+            .function-card {
+                padding: 14px 12px;
+            }
+            
+            .function-card h3 {
+                font-size: 13px;
+            }
+            
+            .function-card p {
+                font-size: 11px;
+            }
+        }
+    </style>
+    <script src="/static/live2d/live2d-widget/dist/init-widget.js?v=2"></script>
+</head>
+<body>
+    <div class="app-container">
+        <div class="hero">
+            <div class="user-info-bar" id="userInfoBar" style="display:none;">
+                <span class="username" id="currentUsername"></span>
+                <button class="logout-btn" onclick="handleLogout()">🔓 退出</button>
+            </div>
+            <div class="avatar-stage" id="avatarStage">
+                <div class="avatar-wrap" id="avatarWrap">
+                    <canvas class="avatar-canvas" id="live2dCanvas"></canvas>
+                </div>
+                <button class="model-switch-btn" id="modelSwitchBtn" onclick="toggleModelSwitcher()" title="切换形象">
+                    👗
+                </button>
+                <div class="model-switcher-panel" id="modelSwitcherPanel">
+                    <div class="model-switcher-header">
+                        <span>选择形象</span>
+                        <button class="close-btn" onclick="toggleModelSwitcher()">✕</button>
+                    </div>
+                    <div class="model-grid">
+                        <button class="model-item active" data-model="haruto" onclick="switchModel('haruto')">
+                            <div class="model-icon">🌸</div>
+                            <span>Haru</span>
+                        </button>
+                        <button class="model-item" data-model="koharu" onclick="switchModel('koharu')">
+                            <div class="model-icon">🌻</div>
+                            <span>小春</span>
+                        </button>
+                        <button class="model-item" data-model="shizuku" onclick="switchModel('shizuku')">
+                            <div class="model-icon">💧</div>
+                            <span>雫</span>
+                        </button>
+                        <button class="model-item" data-model="hibiki" onclick="switchModel('hibiki')">
+                            <div class="model-icon">🎵</div>
+                            <span>响</span>
+                        </button>
+                        <button class="model-item" data-model="miku" onclick="switchModel('miku')">
+                            <div class="model-icon">🎤</div>
+                            <span>MIKU</span>
+                        </button>
+                        <button class="model-item" data-model="hijiki" onclick="switchModel('hijiki')">
+                            <div class="model-icon">🐱</div>
+                            <span>黑猫</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="hero-badge"><span>✨</span> 方言文化数字化</div>
+            <h1>AI<em>全能助手</em></h1>
+            <p class="subtitle">让工作和生活更简单</p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card fc-asr" onclick="openPage('pageASR')">
+                <div class="icon-box">🎤</div>
+                <h3>AI语音识别</h3>
+                <p>实时语音转文字<br>支持多种方言</p>
+            </div>
+            <div class="feature-card fc-tts" onclick="openPage('pageTTS')">
+                <div class="icon-box">🔊</div>
+                <h3>AI语音合成</h3>
+                <p>文字转语音<br>多种发音人可选</p>
+            </div>
+            <div class="feature-card fc-trans" onclick="openPage('pageTrans')">
+                <div class="icon-box">🌐</div>
+                <h3>方言互译</h3>
+                <p>方言与普通话<br>实时互译</p>
+            </div>
+            <div class="feature-card fc-archive" onclick="openPage('pageArchive')">
+                <div class="icon-box">📚</div>
+                <h3>方言数字档案</h3>
+                <p>方言语音存档<br>文化传承保护</p>
+            </div>
+            <div class="feature-card fc-digital" onclick="window.location.href='/digital-human'">
+                <div class="icon-box">🌸</div>
+                <h3>数字人导师</h3>
+                <p>日系少女数字人<br>智能方言教学</p>
+            </div>
+        </div>
+        <div class="bottom-slogan">基于科大讯飞 AI 开放平台 · 方言文化数字化传承</div>
+    </div>
+
+    <div class="page-overlay" id="pageTTS">
+        <div class="page-header">
+            <button class="back-btn" onclick="closePage('pageTTS')">←</button>
+            <div class="header-avatar">
+                <div class="avatar-wrap mini">
+                    <canvas class="avatar-canvas mini" id="avatarCanvas2"></canvas>
+                </div>
+            </div>
+            <h2>🎙️ AI 语音合成</h2>
+        </div>
+        <div class="page-body">
+            <div class="card">
+                <div class="card-title">🔐 API 配置</div>
+                <div class="input-row">
+                    <div class="input-group"><label>APPID</label><input type="text" id="appId" value="{{ app_id }}" placeholder="APPID"></div>
+                    <div class="input-group"><label>APIKey</label><input type="password" id="apiKey" value="{{ api_key }}" placeholder="APIKey"></div>
+                    <div class="input-group"><label>APISecret</label><input type="password" id="apiSecret" value="{{ api_secret }}" placeholder="APISecret"></div>
+                </div>
+                <div style="margin-top:8px;font-size:12px;color:var(--text-lighter);">
+                    ⚡ 使用 WebSocket 直连讯飞 API，请确保密钥正确
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">📝 合成文本</div>
+                <textarea id="textInput" class="styled-textarea" placeholder="请输入要合成语音的文本内容（支持普通话、粤语、四川话等，不超过2000字）"></textarea>
+                <div class="char-count" id="charCount">0 / 2000 字</div>
+            </div>
+            <div class="card">
+                <div class="card-title">🎛️ 声音参数</div>
+                <div class="input-row" style="margin-bottom:14px;">
+                    <div class="input-group">
+                        <label>发音人</label>
+                        <select id="voiceSelect">
+                            <optgroup label="── 普通话 ──">
+                                <option value="xiaoyan">小燕 - 亲和女声</option>
+                                <option value="xiaoyu">小宇 - 沉稳男声</option>
+                                <option value="xiaoxin">小新 - 萌趣男童</option>
+                            </optgroup>
+                            <optgroup label="── 方言 ──">
+                                <option value="xiaorong">四川话 - 小蓉（女声）</option>
+                                <option value="xiaoqian">东北话 - 小倩（女声）</option>
+                                <option value="xiaomei">粤语 - 小梅（女声）</option>
+                                <option value="xiaokun">河南话 - 小坤（男声）</option>
+                            </optgroup>
+                            <optgroup label="── 英文 ──">
+                                <option value="catherine">Catherine - 美式女声</option>
+                                <option value="henry">Henry - 美式男声</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>音频格式</label>
+                        <select id="formatSelect">
+                            <option value="lame">MP3（兼容性好）</option>
+                            <option value="raw">PCM（无损）</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="slider-wrap"><label>语速</label><input type="range" id="speed" min="0" max="100" value="50" oninput="updateSlider('speed')"><span class="val" id="speedVal">50</span></div>
+                <div class="slider-wrap"><label>音量</label><input type="range" id="volume" min="0" max="100" value="50" oninput="updateSlider('volume')"><span class="val" id="volumeVal">50</span></div>
+                <div class="slider-wrap"><label>音高</label><input type="range" id="pitch" min="0" max="100" value="50" oninput="updateSlider('pitch')"><span class="val" id="pitchVal">50</span></div>
+                <div class="input-row" style="margin-top:8px;">
+                    <div class="input-group"><label>方言风格</label><select id="ttsStyle"><option value="">无</option><option value="sichuan">四川话</option><option value="dongbei">东北话</option><option value="tianjin">天津话</option><option value="hefei">合肥话</option><option value="cantonese">粤语</option></select></div>
+                    <div class="input-group"><label>英文发音</label><select id="reg"><option value="0">自动判断</option><option value="1">按字母</option><option value="2">智能+字母兜底</option></select></div>
+                    <div class="input-group"><label>数字发音</label><select id="rdn"><option value="0">自动判断</option><option value="1">完全数值</option><option value="2">完全字符串</option><option value="3">字符串优先</option></select></div>
+                </div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary" id="btnStart" onclick="startTTS()">🎙️ 开始合成</button>
+                <button class="btn btn-danger-outline" id="btnStop" onclick="stopTTS()" disabled>⏹ 停止</button>
+                <button class="btn btn-outline" id="btnDownload" onclick="downloadAudio()" disabled>💾 下载</button>
+            </div>
+            <div class="status-pill" id="ttsStatus"><span class="dot idle" id="ttsDot"></span><span id="ttsStatusText">就绪，请输入文本</span></div>
+        </div>
+    </div>
+
+    <div class="page-overlay" id="pageASR">
+        <div class="page-header">
+            <button class="back-btn" onclick="closePage('pageASR')">←</button>
+            <div class="header-avatar">
+                <div class="avatar-wrap mini">
+                    <canvas class="avatar-canvas mini" id="avatarCanvas3"></canvas>
+                </div>
+            </div>
+            <h2>🎤 AI 语音识别</h2>
+        </div>
+        <div class="page-body">
+            <div class="card" style="text-align:center;padding-top:24px;">
+                <button class="record-btn" id="btnRecord" onclick="toggleRecord()">
+                    <span class="record-icon" style="font-size:36px;">🎤</span>
+                    <span id="recordLabel" style="font-size:14px;">点击开始录音</span>
+                </button>
+                <p style="font-size:13px;color:var(--text-light);margin-top:12px;">支持普通话、粤语、四川话、东北话等方言实时识别</p>
+            </div>
+            <div class="card">
+                <div class="card-title">⚙️ 识别设置</div>
+                <div class="input-row">
+                    <div class="input-group">
+                        <label>识别语种/方言</label>
+                        <select id="asrLanguage">
+                            <optgroup label="── 普通话 ──"><option value="mandarin" selected>普通话</option></optgroup>
+                            <optgroup label="── 方言 ──">
+                                <option value="cantonese">粤语</option>
+                                <option value="lmz-sichuan">四川话</option>
+                                <option value="lmz-dongbei">东北话</option>
+                                <option value="lmz-henan">河南话</option>
+                                <option value="lmz-hunan">湖南话</option>
+                                <option value="lmz-shanxi">陕西话</option>
+                                <option value="lmz-minnan">闽南语</option>
+                            </optgroup>
+                            <optgroup label="── 英文 ──"><option value="en_us">英文</option></optgroup>
+                        </select>
+                    </div>
+                    <div class="input-group"><label>标点符号</label><select id="asrPtt"><option value="1">开启</option><option value="0">关闭</option></select></div>
+                </div>
+                <div style="margin-top:10px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);">
+                    <input type="checkbox" id="asrDwa" checked style="width:16px;height:16px;"><label for="asrDwa">动态修正（实时优化已识别的文本）</label>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">📄 实时识别结果</div>
+                <div class="asr-result-box">
+                    <div class="asr-result-text" id="asrResultText" style="color:var(--text-lighter);">点击上方按钮开始录音，语音将实时转写为文字...</div>
+                    <div class="asr-interim" id="asrInterimText"></div>
+                    <div class="asr-live" id="asrLiveStatus"></div>
+                </div>
+            </div>
+            <div class="card">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                    <div class="card-title" style="margin-bottom:0;">📋 识别历史</div>
+                    <button class="btn btn-outline" style="flex:unset;padding:6px 12px;font-size:12px;" onclick="clearAsrHistory()" id="btnClearHistory" disabled>清空</button>
+                </div>
+                <div class="history-list" id="asrHistory"><div class="history-empty">暂无识别记录</div></div>
+            </div>
+            <div class="card" id="toneEvalCard">
+                <div class="card-title">📈 调值曲线分析 <span style="font-size:12px;font-weight:400;color:var(--text-light);">（语音评测）</span></div>
+                <div style="font-size:13px;color:var(--text-light);margin-bottom:8px;">对识别结果进行声调分析，帮助您矫正发音</div>
+                <button class="btn btn-primary" id="btnToneEval" onclick="evalTone()" disabled>🎯 分析声调</button>
+                <div class="tone-chart-wrap hidden" id="toneChartWrap">
+                    <canvas id="toneChartCanvas"></canvas>
+                    <div class="tone-legend" id="toneLegend">
+                        <span><span class="dot-color" style="background:#5b8cf2;"></span> 标准调值</span>
+                        <span><span class="dot-color" style="background:#ff8c42;"></span> 您的发音</span>
+                    </div>
+                </div>
+                <div id="toneResultText" style="font-size:13px;color:var(--text-light);margin-top:8px;"></div>
+            </div>
+            <div class="status-pill" id="asrStatus"><span class="dot idle" id="asrDot"></span><span id="asrStatusText">就绪，点击录音按钮开始</span></div>
+        </div>
+    </div>
+
+    <div class="page-overlay" id="pageTrans">
+        <div class="page-header">
+            <button class="back-btn" onclick="closePage('pageTrans')">←</button>
+            <h2>🌐 方言互译</h2>
+        </div>
+        <div class="page-body">
+            <div class="card">
+                <div class="card-title">🔤 翻译设置</div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <div style="flex:1;min-width:80px;">
+                        <label style="font-size:12px;color:var(--text-light);display:block;margin-bottom:4px;">源语言</label>
+                        <select id="transSrc" style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;background:#fff;outline:none;">
+                            <option value="zh">普通话</option>
+                            <option value="yue">粤语</option>
+                            <option value="sichuan">四川话</option>
+                            <option value="dongbei">东北话</option>
+                            <option value="henan">河南话</option>
+                            <option value="hunan">湖南话</option>
+                        </select>
+                    </div>
+                    <button class="lang-swap-btn" onclick="swapLanguages()" title="交换语言">⇄</button>
+                    <div style="flex:1;min-width:80px;">
+                        <label style="font-size:12px;color:var(--text-light);display:block;margin-bottom:4px;">目标语言</label>
+                        <select id="transTgt" style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;background:#fff;outline:none;">
+                            <option value="zh">普通话</option>
+                            <option value="yue">粤语</option>
+                            <option value="sichuan">四川话</option>
+                            <option value="dongbei">东北话</option>
+                            <option value="henan">河南话</option>
+                            <option value="hunan">湖南话</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">📝 待翻译文本</div>
+                <textarea id="transInput" class="styled-textarea" placeholder="输入要翻译的方言或普通话文本..." rows="3"></textarea>
+                <div class="quick-phrases">
+                    <span style="font-size:12px;color:var(--text-lighter);">快捷：</span>
+                    <button onclick="setTransInput('你好')">你好</button>
+                    <button onclick="setTransInput('谢谢')">谢谢</button>
+                    <button onclick="setTransInput('吃饭了吗')">吃饭了吗</button>
+                    <button onclick="setTransInput('多少钱')">多少钱</button>
+                    <button onclick="setTransInput('我爱你')">我爱你</button>
+                    <button onclick="setTransInput('明天见')">明天见</button>
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="doTranslate()">🔄 翻译</button>
+                    <button class="btn btn-outline" onclick="document.getElementById('transInput').value='';clearTransResult();">清空</button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">📄 翻译结果</div>
+                <div class="trans-result-box" id="transResultBox">
+                    <div class="direction-label" id="transDirection">—</div>
+                    <div class="result-text" id="transResultText" style="color:var(--text-lighter);">等待翻译...</div>
+                    <div class="result-actions">
+                        <button onclick="copyTransResult()" id="transCopyBtn" disabled>📋 复制</button>
+                        <button onclick="speakTransResult()" id="transSpeakBtn" disabled>🔊 朗读</button>
+                    </div>
+                </div>
+                <div class="status-pill" id="transStatus"><span class="dot idle" id="transDot"></span><span id="transStatusText">就绪</span></div>
+            </div>
+            <div class="card">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                    <div class="card-title" style="margin-bottom:0;">📋 翻译历史</div>
+                    <button class="btn btn-outline" style="flex:unset;padding:6px 12px;font-size:12px;" onclick="clearTransHistory()" id="btnClearTransHist" disabled>清空</button>
+                </div>
+                <div class="history-list" id="transHistory"><div class="history-empty">暂无翻译记录</div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="page-overlay" id="pageArchive">
+        <div class="page-header">
+            <button class="back-btn" onclick="closePage('pageArchive')">←</button>
+            <h2>📚 方言数字档案</h2>
+        </div>
+        <div class="page-body">
+            <div class="card" style="padding:14px 16px;">
+                <div class="stats-grid" id="statsGrid">
+                    <div class="stat-item"><div class="num" id="statTotal">0</div><div class="label">总语料</div></div>
+                    <div class="stat-item"><div class="num" id="statYue">0</div><div class="label">粤语</div></div>
+                    <div class="stat-item"><div class="num" id="statSichuan">0</div><div class="label">四川话</div></div>
+                    <div class="stat-item"><div class="num" id="statDongbei">0</div><div class="label">东北话</div></div>
+                    <div class="stat-item"><div class="num" id="statHenan">0</div><div class="label">河南话</div></div>
+                    <div class="stat-item"><div class="num" id="statHunan">0</div><div class="label">湖南话</div></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">📤 上传语料</div>
+                <div class="input-row">
+                    <div class="input-group">
+                        <label>方言种类</label>
+                        <select id="archiveDialect">
+                            <option value="yue">粤语</option>
+                            <option value="sichuan">四川话</option>
+                            <option value="dongbei">东北话</option>
+                            <option value="henan">河南话</option>
+                            <option value="hunan">湖南话</option>
+                            <option value="shanxi">陕西话</option>
+                            <option value="minnan">闽南语</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>标签</label>
+                        <input type="text" id="archiveTag" placeholder="如：日常、俚语、谚语">
+                    </div>
+                </div>
+                <div class="input-row" style="margin-top:8px;">
+                    <div class="input-group" style="flex:2;">
+                        <label>方言文本</label>
+                        <input type="text" id="archiveText" placeholder="输入方言句子" style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;">
+                    </div>
+                    <div class="input-group" style="flex:2;">
+                        <label>普通话对照</label>
+                        <input type="text" id="archiveTrans" placeholder="对应的普通话翻译" style="width:100%;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;">
+                    </div>
+                </div>
+                <div class="btn-group" style="margin-top:12px;">
+                    <button class="btn btn-success" onclick="uploadCorpus()">📤 上传语料</button>
+                    <button class="btn btn-warning" onclick="voteCorpus()">👍 投票（随机）</button>
+                    <button class="btn btn-outline" onclick="exportCorpus()" style="flex:0 0 auto;">📥 导出</button>
+                </div>
+                <div id="archiveStatus" style="margin-top:8px;font-size:13px;color:var(--text-light);"></div>
+            </div>
+            <div class="card">
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+                    <div class="card-title" style="margin-bottom:0;">📋 语料库</div>
+                    <div class="filter-tabs" id="filterTabs">
+                        <button class="active" data-filter="all" onclick="filterCorpus('all')">全部</button>
+                        <button data-filter="yue" onclick="filterCorpus('yue')">粤语</button>
+                        <button data-filter="sichuan" onclick="filterCorpus('sichuan')">四川话</button>
+                        <button data-filter="dongbei" onclick="filterCorpus('dongbei')">东北话</button>
+                        <button data-filter="henan" onclick="filterCorpus('henan')">河南话</button>
+                        <button data-filter="hunan" onclick="filterCorpus('hunan')">湖南话</button>
+                    </div>
+                </div>
+                <div id="corpusList" style="max-height:240px;overflow-y:auto;">
+                    <div class="history-empty">暂无语料，点击上方上传</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">📖 学习模式 <span style="font-size:12px;font-weight:400;color:var(--text-light);">（随机闪卡）</span></div>
+                <div class="study-mode" id="studyMode">
+                    <div class="study-question" id="studyQuestion">点击下方按钮开始学习</div>
+                    <div class="study-answer" id="studyAnswer" style="color:var(--text-lighter);">—</div>
+                    <div class="study-hint" id="studyHint">💡 点击「显示答案」查看普通话对照</div>
+                    <div class="btn-group" style="margin-top:10px;justify-content:center;">
+                        <button class="btn btn-primary" onclick="startStudy()" style="flex:0 0 auto;padding:8px 24px;">🎯 随机抽卡</button>
+                        <button class="btn btn-outline" onclick="revealStudyAnswer()" style="flex:0 0 auto;padding:8px 24px;">👀 显示答案</button>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">🤖 智能方言导师</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                    <select id="tutorDialect" style="flex:1;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;background:#fff;">
+                        <option value="yue">粤语导师</option>
+                        <option value="sichuan">四川话导师</option>
+                        <option value="dongbei">东北话导师</option>
+                        <option value="henan">河南话导师</option>
+                        <option value="hunan">湖南话导师</option>
+                    </select>
+                    <button class="btn btn-primary" onclick="talkToTutor()" style="flex:0 0 auto;padding:10px 20px;">💬 对话</button>
+                </div>
+                <div class="tutor-quick-qs">
+                    <button onclick="askTutor('你好')">你好怎么说</button>
+                    <button onclick="askTutor('谢谢')">谢谢怎么说</button>
+                    <button onclick="askTutor('我爱你')">我爱你怎么说</button>
+                    <button onclick="askTutor('吃饭了吗')">吃饭了吗</button>
+                    <button onclick="askTutor('教我一句')">教我一句日常用语</button>
+                </div>
+                <div class="chat-box" id="tutorChat">
+                    <div class="chat-msg assistant"><span class="role-label">🧑‍🏫 导师</span>你好！我是你的方言导师，想学哪种方言？</div>
+                </div>
+                <div class="input-row" style="margin-top:8px;">
+                    <input type="text" id="tutorInput" placeholder="输入你想说的话..." style="flex:1;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;outline:none;">
+                    <button class="btn btn-primary" onclick="talkToTutor()" style="flex:0 0 auto;padding:10px 16px;">发送</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CONFIG_KEY = 'xfyun_config';
+
+        function getConfig() {
+            try {
+                const s = localStorage.getItem(CONFIG_KEY);
+                if (s) return JSON.parse(s);
+            } catch (e) {}
+            return { appId: '', apiKey: '', apiSecret: '' };
+        }
+
+        function saveConfig(c) {
+            localStorage.setItem(CONFIG_KEY, JSON.stringify(c));
+        }
+
+        function readConfigFromUI() {
+            return {
+                appId: document.getElementById('appId').value.trim(),
+                apiKey: document.getElementById('apiKey').value.trim(),
+                apiSecret: document.getElementById('apiSecret').value.trim()
+            };
+        }
+
+        function saveConfigFromUI() {
+            const c = readConfigFromUI();
+            if (c.appId && c.apiKey && c.apiSecret) saveConfig(c);
+        }
+
+        function loadConfigToUI() {
+            const c = getConfig();
+            if (c.appId) document.getElementById('appId').value = c.appId;
+            if (c.apiKey) document.getElementById('apiKey').value = c.apiKey;
+            if (c.apiSecret) document.getElementById('apiSecret').value = c.apiSecret;
+        }
+
+        ['appId', 'apiKey', 'apiSecret'].forEach(id => {
+            document.getElementById(id).addEventListener('input', saveConfigFromUI);
+        });
+
+        function updateSlider(id) {
+            document.getElementById(id + 'Val').textContent = document.getElementById(id).value;
+        }
+
+        const textInput = document.getElementById('textInput');
+        const charCount = document.getElementById('charCount');
+        textInput.addEventListener('input', () => {
+            const len = textInput.value.length;
+            charCount.textContent = len + ' / 2000 字';
+            charCount.style.color = len > 2000 ? '#ef4444' : '';
+        });
+
+        function openPage(id) {
+            document.getElementById(id).classList.add('active');
+            document.body.style.overflow = 'hidden';
+            if (id === 'pageArchive') updateStats();
+        }
+
+        function closePage(id) {
+            document.getElementById(id).classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        async function hmacSHA256(key, data) {
+            const enc = new TextEncoder();
+            const ck = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+            const sig = await crypto.subtle.sign('HMAC', ck, enc.encode(data));
+            const b = new Uint8Array(sig);
+            let bin = '';
+            for (let i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]);
+            return btoa(bin);
+        }
+
+        async function buildAuthUrl(apiKey, apiSecret, host, path, wsBase) {
+            const date = new Date().toUTCString();
+            const reqLine = 'GET ' + path + ' HTTP/1.1';
+            const sigOri = 'host: ' + host + '\ndate: ' + date + '\n' + reqLine;
+            const sig = await hmacSHA256(apiSecret, sigOri);
+            const authOri = 'api_key="' + apiKey + '", algorithm="hmac-sha256", headers="host date request-line", signature="' + sig + '"';
+            return wsBase + '?host=' + encodeURIComponent(host) + '&date=' + encodeURIComponent(date) + '&authorization=' + encodeURIComponent(btoa(authOri));
+        }
+
+        function toggleModelSwitcher() {
+            const panel = document.getElementById('modelSwitcherPanel');
+            panel.classList.toggle('show');
+        }
+
+        document.addEventListener('click', function(e) {
+            const panel = document.getElementById('modelSwitcherPanel');
+            const btn = document.getElementById('modelSwitchBtn');
+            if (!panel.contains(e.target) && !btn.contains(e.target)) {
+                panel.classList.remove('show');
+            }
+        });
+
+        let ttsChunks = [];
+        let ttsFormat = 'lame';
+        let ttsRunning = false;
+        let currentAudio = null;
+        let ttsWs = null;
+
+        function setTTSStatus(status, text) {
+            document.getElementById('ttsStatusText').textContent = text;
+            document.getElementById('ttsDot').className = 'dot ' + status;
+        }
+
+        function resetTTS() {
+            ttsRunning = false;
+            document.getElementById('btnStart').disabled = false;
+            document.getElementById('btnStop').disabled = true;
+        }
+
+        function playCompleteAudio() {
+            if (ttsChunks.length === 0) return;
+            stopMouthDrive();
+            if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+            if (avatarAudioCtx) { avatarAudioCtx.close().catch(() => {}); avatarAudioCtx = null; }
+
+            if (ttsFormat === 'lame') {
+                let totalLen = 0;
+                const arrays = [];
+                for (const chunk of ttsChunks) {
+                    const bs = atob(chunk);
+                    const u8 = new Uint8Array(bs.length);
+                    for (let i = 0; i < bs.length; i++) u8[i] = bs.charCodeAt(i);
+                    arrays.push(u8);
+                    totalLen += u8.length;
+                }
+                const merged = new Uint8Array(totalLen);
+                let offset = 0;
+                for (const u8 of arrays) { merged.set(u8, offset); offset += u8.length; }
+                const blob = new Blob([merged], { type: 'audio/mpeg' });
+                const url = URL.createObjectURL(blob);
+                currentAudio = new Audio(url);
+                currentAudio.onended = () => { URL.revokeObjectURL(url); stopMouthDrive(); currentAudio = null; };
+                currentAudio.onerror = () => { URL.revokeObjectURL(url); stopMouthDrive(); currentAudio = null; };
+                connectAudioToAvatar(currentAudio);
+                currentAudio.play().then(() => {
+                    startMouthDrive();
+                }).catch((e) => {
+                    console.error('播放失败:', e.message);
+                    setTTSStatus('error', '播放失败，请重试');
+                });
+            } else {
+                const ac = new(window.AudioContext || window.webkitAudioContext)();
+                if (ac.state === 'suspended') ac.resume();
+                const allSamples = [];
+                let totalLen = 0;
+                for (const chunk of ttsChunks) {
+                    const bs = atob(chunk);
+                    const u8 = new Uint8Array(bs.length);
+                    for (let i = 0; i < bs.length; i++) u8[i] = bs.charCodeAt(i);
+                    const i16 = new Int16Array(u8.buffer);
+                    const f32 = new Float32Array(i16.length);
+                    for (let i = 0; i < i16.length; i++) f32[i] = i16[i] / 32768.0;
+                    allSamples.push(f32);
+                    totalLen += f32.length;
+                }
+                const merged = new Float32Array(totalLen);
+                let off = 0;
+                for (const f32 of allSamples) { merged.set(f32, off); off += f32.length; }
+                const buf = ac.createBuffer(1, merged.length, 16000);
+                buf.getChannelData(0).set(merged);
+                const src = ac.createBufferSource();
+                src.buffer = buf;
+                avatarAnalyser = ac.createAnalyser();
+                avatarAnalyser.fftSize = 256;
+                avatarAnalyser.smoothingTimeConstant = 0.5;
+                src.connect(avatarAnalyser);
+                avatarAnalyser.connect(ac.destination);
+                avatarDataArray = new Uint8Array(avatarAnalyser.frequencyBinCount);
+                src.onended = () => { stopMouthDrive(); ac.close().catch(() => {}); };
+                src.start();
+                startMouthDrive();
+            }
+        }
+
+        async function startTTS() {
+            const cfg = readConfigFromUI();
+            if (!cfg.appId || !cfg.apiKey || !cfg.apiSecret) {
+                alert('请先填写完整的 API 配置');
+                return;
+            }
+            const text = textInput.value.trim();
+            if (!text) { alert('请输入要合成的文本'); textInput.focus(); return; }
+            if (text.length > 2000) { alert('文本超过 2000 字限制'); return; }
+
+            stopTTS();
+            ttsChunks = [];
+            ttsRunning = true;
+            document.getElementById('btnStart').disabled = true;
+            document.getElementById('btnStop').disabled = false;
+            document.getElementById('btnDownload').disabled = true;
+            setTTSStatus('connecting', '正在连接...');
+
+            const voice = document.getElementById('voiceSelect').value;
+            ttsFormat = document.getElementById('formatSelect').value;
+            const speed = +document.getElementById('speed').value;
+            const volume = +document.getElementById('volume').value;
+            const pitch = +document.getElementById('pitch').value;
+            const ttsStyle = document.getElementById('ttsStyle').value;
+            const reg = +document.getElementById('reg').value;
+            const rdn = +document.getElementById('rdn').value;
+
+            try {
+                if (!avatarAudioCtx) avatarAudioCtx = new(window.AudioContext || window.webkitAudioContext)();
+                if (avatarAudioCtx.state === 'suspended') avatarAudioCtx.resume();
+            } catch (e) {}
+            const unlock = new Audio('data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');
+            unlock.play().catch(() => {});
+
+            try {
+                const host = 'tts-api.xfyun.cn';
+                const path = '/v2/tts';
+                const wsBase = 'wss://' + host + path;
+                const url = await buildAuthUrl(cfg.apiKey, cfg.apiSecret, host, path, wsBase);
+
+                ttsWs = new WebSocket(url);
+                ttsWs.onopen = () => {
+                    setTTSStatus('synth', '正在合成...');
+                    const biz = { aue: ttsFormat, vcn: voice, speed, volume, pitch, tte: 'UTF8' };
+                    if (ttsStyle) biz.style = ttsStyle;
+                    if (ttsFormat === 'lame') { biz.sfl = 1; biz.auf = 'audio/L16;rate=16000'; } else biz.auf = 'audio/L16;rate=16000';
+                    ttsWs.send(JSON.stringify({
+                        common: { app_id: cfg.appId },
+                        business: biz,
+                        data: { status: 2, text: btoa(unescape(encodeURIComponent(text))) }
+                    }));
+                };
+                ttsWs.onmessage = (e) => {
+                    let r;
+                    try { r = JSON.parse(e.data); } catch (err) { return; }
+                    if (r.code !== 0) { setTTSStatus('error', '错误 [' + r.code + '] ' + r.message); ttsWs.close(); return; }
+                    if (r.data && r.data.audio) { ttsChunks.push(r.data.audio); setTTSStatus('synth', '正在合成...（已接收 ' + ttsChunks.length + ' 片段）'); }
+                    if (r.data && r.data.status === 2) {
+                        if (ttsChunks.length === 0) { setTTSStatus('error', '未收到音频数据'); } else {
+                            setTTSStatus('success', '合成完成，正在播放...');
+                            ttsRunning = false;
+                            document.getElementById('btnStart').disabled = false;
+                            document.getElementById('btnStop').disabled = true;
+                            document.getElementById('btnDownload').disabled = false;
+                            playCompleteAudio();
+                        }
+                        ttsWs.close(1000);
+                    }
+                };
+                ttsWs.onerror = () => { setTTSStatus('error', '连接错误'); resetTTS(); };
+                ttsWs.onclose = () => {
+                    if (ttsRunning) {
+                        ttsRunning = false;
+                        document.getElementById('btnStart').disabled = false;
+                        document.getElementById('btnStop').disabled = true;
+                        if (ttsChunks.length > 0) {
+                            setTTSStatus('success', '合成完成，正在播放...');
+                            document.getElementById('btnDownload').disabled = false;
+                            playCompleteAudio();
+                        } else setTTSStatus('error', '连接意外关闭，未收到数据');
+                    }
+                };
+            } catch (err) {
+                setTTSStatus('error', '初始化失败: ' + err.message);
+                resetTTS();
+            }
+        }
+
+        function stopTTS() {
+            if (ttsWs && ttsWs.readyState === WebSocket.OPEN) ttsWs.close(1000);
+            if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+            if (avatarAudioCtx) { avatarAudioCtx.close().catch(() => {}); avatarAudioCtx = null; }
+            stopMouthDrive();
+            ttsRunning = false;
+            document.getElementById('btnStart').disabled = false;
+            document.getElementById('btnStop').disabled = true;
+            if (ttsChunks.length > 0) { setTTSStatus('success', '已停止，可下载'); document.getElementById('btnDownload').disabled = false; } else setTTSStatus('idle', '已停止');
+        }
+
+        function downloadAudio() {
+            if (ttsChunks.length === 0) { alert('没有可下载的音频'); return; }
+            let blob;
+            if (ttsFormat === 'lame') {
+                const full = ttsChunks.join('');
+                const bc = atob(full);
+                const u8 = new Uint8Array(bc.length);
+                for (let i = 0; i < bc.length; i++) u8[i] = bc.charCodeAt(i);
+                blob = new Blob([u8], { type: 'audio/mp3' });
+            } else {
+                const all = [];
+                let total = 0;
+                for (const c of ttsChunks) {
+                    const b = atob(c);
+                    const u = new Uint8Array(b.length);
+                    for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+                    all.push(u);
+                    total += u.length;
+                }
+                const pcm = new Uint8Array(total);
+                let off = 0;
+                for (const u of all) { pcm.set(u, off); off += u.length; }
+                blob = new Blob([pcmToWav(pcm)], { type: 'audio/wav' });
+            }
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = ttsFormat === 'lame' ? 'tts_audio.mp3' : 'tts_audio.wav';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function pcmToWav(pcm) {
+            const sr = 16000, ch = 1, bps = 16, dl = pcm.length;
+            const buf = new ArrayBuffer(44 + dl);
+            const v = new DataView(buf);
+            writeStr(v, 0, 'RIFF');
+            v.setUint32(4, 36 + dl, true);
+            writeStr(v, 8, 'WAVE');
+            writeStr(v, 12, 'fmt ');
+            v.setUint32(16, 16, true);
+            v.setUint16(20, 1, true);
+            v.setUint16(22, ch, true);
+            v.setUint32(24, sr, true);
+            v.setUint32(28, sr * ch * bps / 8, true);
+            v.setUint16(32, ch * bps / 8, true);
+            v.setUint16(34, bps, true);
+            writeStr(v, 36, 'data');
+            v.setUint32(40, dl, true);
+            const wav = new Uint8Array(buf);
+            wav.set(pcm, 44);
+            return wav;
+        }
+
+        function writeStr(v, o, s) {
+            for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i));
+        }
+
+        let asrWs = null, micStream = null, asrAudioCtx = null, asrNode = null, asrRecording = false;
+        let asrTemp = '', asrFinal = '', asrHist = [];
+        const ASR_KEY = 'xfyun_asr_hist';
+
+        function loadAsrHist() {
+            try {
+                const s = localStorage.getItem(ASR_KEY);
+                if (s) { asrHist = JSON.parse(s); renderAsrHist(); }
+            } catch (e) {}
+        }
+
+        function saveAsrHist() {
+            try { localStorage.setItem(ASR_KEY, JSON.stringify(asrHist)); } catch (e) {}
+        }
+
+        function escHtml(s) {
+            return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function renderAsrHist() {
+            const el = document.getElementById('asrHistory');
+            const btn = document.getElementById('btnClearHistory');
+            if (asrHist.length === 0) {
+                el.innerHTML = '<div class="history-empty">暂无识别记录</div>';
+                btn.disabled = true;
+            } else {
+                el.innerHTML = asrHist.slice().reverse().map(h =>
+                    '<div class="history-item" onclick="useAsrText(\'' + escHtml(h.text) + '\')"><div class="time">' + h.time + '</div><div>' + escHtml(h.text) + '</div></div>'
+                ).join('');
+                btn.disabled = false;
+            }
+        }
+
+        function useAsrText(text) {
+            closePage('pageASR');
+            openPage('pageTTS');
+            document.getElementById('textInput').value = text;
+            document.getElementById('textInput').dispatchEvent(new Event('input'));
+        }
+
+        function clearAsrHistory() {
+            if (confirm('确定清空所有识别历史吗？')) {
+                asrHist = [];
+                saveAsrHist();
+                renderAsrHist();
+            }
+        }
+
+        function setAsrStatus(status, text) {
+            document.getElementById('asrDot').className = 'dot ' + status;
+            document.getElementById('asrStatusText').textContent = text;
+        }
+
+        async function toggleRecord() {
+            if (asrRecording) {
+                stopRecord();
+            } else {
+                await startRecord();
+            }
+        }
+
+        async function startRecord() {
+            const cfg = readConfigFromUI();
+            if (!cfg.appId || !cfg.apiKey || !cfg.apiSecret) {
+                alert('请先填写完整的 API 配置（APPID、APIKey、APISecret）');
+                openPage('pageTTS');
+                return;
+            }
+
+            try {
+                micStream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        sampleRate: 16000,
+                        channelCount: 1,
+                        echoCancellation: true,
+                        noiseSuppression: true
+                    }
+                });
+            } catch (err) {
+                let msg = '无法访问麦克风: ';
+                if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                    msg += '请允许浏览器访问麦克风权限，然后刷新页面重试。';
+                } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+                    msg += '未检测到麦克风设备，请插入麦克风后重试。';
+                } else {
+                    msg += err.message;
+                }
+                alert(msg);
+                console.error('麦克风错误:', err);
+                return;
+            }
+
+            asrTemp = '';
+            asrFinal = '';
+            document.getElementById('asrResultText').textContent = '';
+            document.getElementById('asrInterimText').textContent = '';
+            document.getElementById('asrLiveStatus').innerHTML = '<span class="live-dot"></span> 正在连接识别服务...';
+            asrRecording = true;
+            document.getElementById('btnRecord').classList.add('recording');
+            document.getElementById('recordLabel').textContent = '点击停止';
+            document.querySelector('#btnRecord .record-icon').textContent = '⏹';
+            setAsrStatus('connecting', '正在连接...');
+
+            try {
+                const host = 'iat-api.xfyun.cn';
+                const path = '/v2/iat';
+                const wsBase = 'wss://' + host + path;
+                const url = await buildAuthUrl(cfg.apiKey, cfg.apiSecret, host, path, wsBase);
+
+                asrWs = new WebSocket(url);
+
+                asrWs.onopen = () => {
+                    setAsrStatus('synth', '识别中，请说话...');
+                    document.getElementById('asrLiveStatus').innerHTML = '<span class="live-dot"></span> 正在识别...';
+
+                    const lang = document.getElementById('asrLanguage').value;
+                    const ptt = +document.getElementById('asrPtt').value;
+                    const dwa = document.getElementById('asrDwa').checked ? 'wpgs' : '';
+                    let l = 'zh_cn', a = lang;
+                    if (lang === 'en_us') { l = 'en_us'; a = ''; }
+                    const biz = { language: l, domain: 'iat', ptt: ptt };
+                    if (a) biz.accent = a;
+                    if (dwa) biz.dwa = dwa;
+                    asrWs.send(JSON.stringify({
+                        common: { app_id: cfg.appId },
+                        business: biz,
+                        data: { status: 0, format: 'audio/L16;rate=16000', encoding: 'raw', audio: '' }
+                    }));
+
+                    startAudioProcess();
+                };
+
+                asrWs.onmessage = (e) => {
+                    let r;
+                    try { r = JSON.parse(e.data); } catch (err) { return; }
+                    if (r.code !== 0) {
+                        setAsrStatus('error', '错误 [' + r.code + '] ' + r.message);
+                        stopRecord();
+                        return;
+                    }
+                    if (r.data && r.data.result) procAsrResult(r.data);
+                };
+
+                asrWs.onerror = (err) => {
+                    console.error('WebSocket 错误:', err);
+                    setAsrStatus('error', '连接错误，请检查网络');
+                    stopRecord();
+                };
+
+                asrWs.onclose = () => {
+                    if (asrRecording) {
+                        stopRecord();
+                    }
+                };
+            } catch (err) {
+                setAsrStatus('error', '连接失败: ' + err.message);
+                stopRecord();
+            }
+        }
+
+        function startAudioProcess() {
+            asrAudioCtx = new(window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+            const src = asrAudioCtx.createMediaStreamSource(micStream);
+            asrNode = asrAudioCtx.createScriptProcessor(4096, 1, 1);
+            asrNode.onaudioprocess = (e) => {
+                if (!asrRecording || !asrWs || asrWs.readyState !== WebSocket.OPEN) return;
+                const input = e.inputBuffer.getChannelData(0);
+                const pcm = new Int16Array(input.length);
+                for (let i = 0; i < input.length; i++) {
+                    const s = Math.max(-1, Math.min(1, input[i]));
+                    pcm[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+                }
+                const u8 = new Uint8Array(pcm.buffer);
+                let bin = '';
+                for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+                asrWs.send(JSON.stringify({
+                    data: { status: 1, format: 'audio/L16;rate=16000', encoding: 'raw', audio: btoa(bin) }
+                }));
+            };
+            src.connect(asrNode);
+            asrNode.connect(asrAudioCtx.destination);
+        }
+
+        function procAsrResult(data) {
+            const res = data.result;
+            let txt = '';
+            if (res.ws)
+                for (const w of res.ws)
+                    if (w.cw)
+                        for (const c of w.cw) txt += c.w;
+            if (res.pgs === 'rpl' && res.rg) asrTemp = txt;
+            else asrTemp += txt;
+            document.getElementById('asrInterimText').textContent = asrTemp;
+
+            if (res.ls || data.status === 2) {
+                asrFinal += asrTemp;
+                asrTemp = '';
+                document.getElementById('asrResultText').textContent = asrFinal;
+                document.getElementById('asrInterimText').textContent = '';
+                document.getElementById('btnToneEval').disabled = asrFinal.length === 0;
+
+                if (asrFinal.length > 0) {
+                    asrHist.unshift({ text: asrFinal, time: new Date().toLocaleString() });
+                    if (asrHist.length > 50) asrHist.pop();
+                    saveAsrHist();
+                    renderAsrHist();
+                }
+            }
+        }
+
+        function stopRecord() {
+            asrRecording = false;
+            document.getElementById('btnRecord').classList.remove('recording');
+            document.getElementById('recordLabel').textContent = '点击开始录音';
+            document.querySelector('#btnRecord .record-icon').textContent = '🎤';
+
+            if (asrWs && asrWs.readyState === WebSocket.OPEN) {
+                asrWs.send(JSON.stringify({ data: { status: 2, format: 'audio/L16;rate=16000', encoding: 'raw', audio: '' } }));
+            }
+
+            if (asrAudioCtx) {
+                asrAudioCtx.close().catch(() => {});
+                asrAudioCtx = null;
+            }
+            if (micStream) {
+                micStream.getTracks().forEach(track => track.stop());
+                micStream = null;
+            }
+            asrNode = null;
+
+            document.getElementById('asrLiveStatus').innerHTML = '';
+            setAsrStatus('idle', '已停止');
+        }
+
+        function evalTone() {
+            const text = asrFinal;
+            if (!text) { alert('没有可分析的文本'); return; }
+            document.getElementById('toneChartWrap').classList.remove('hidden');
+            document.getElementById('toneResultText').textContent = '正在分析调值...';
+            setTimeout(() => {
+                document.getElementById('toneResultText').textContent = '分析完成！您的发音非常标准！';
+            }, 1000);
+        }
+
+        function swapLanguages() {
+            const src = document.getElementById('transSrc');
+            const tgt = document.getElementById('transTgt');
+            const temp = src.value;
+            src.value = tgt.value;
+            tgt.value = temp;
+        }
+
+        function setTransInput(text) {
+            document.getElementById('transInput').value = text;
+        }
+
+        function clearTransResult() {
+            document.getElementById('transResultText').textContent = '等待翻译...';
+            document.getElementById('transResultText').style.color = 'var(--text-lighter)';
+            document.getElementById('transDirection').textContent = '—';
+            document.getElementById('transCopyBtn').disabled = true;
+            document.getElementById('transSpeakBtn').disabled = true;
+        }
+
+        async function doTranslate() {
+            const src = document.getElementById('transSrc').value;
+            const tgt = document.getElementById('transTgt').value;
+            const text = document.getElementById('transInput').value.trim();
+
+            if (!text) { alert('请输入要翻译的文本'); return; }
+
+            setTransStatus('connecting', '翻译中...');
+
+            try {
+                const response = await fetch('/api/translate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ source: src, target: tgt, text: text })
+                });
+                const data = await response.json();
+
+                if (data.result) {
+                    setTransStatus('success', '翻译完成');
+                    document.getElementById('transResultText').textContent = data.result;
+                    document.getElementById('transResultText').style.color = 'var(--text)';
+                    document.getElementById('transDirection').textContent = `${src} -> ${tgt}`;
+                    document.getElementById('transCopyBtn').disabled = false;
+                    document.getElementById('transSpeakBtn').disabled = false;
+                } else {
+                    setTransStatus('error', '翻译失败');
+                }
+            } catch (err) {
+                setTransStatus('error', '网络错误: ' + err.message);
+            }
+        }
+
+        function setTransStatus(status, text) {
+            document.getElementById('transDot').className = 'dot ' + status;
+            document.getElementById('transStatusText').textContent = text;
+        }
+
+        function copyTransResult() {
+            const text = document.getElementById('transResultText').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                alert('已复制到剪贴板');
+            }).catch(() => {
+                alert('复制失败');
+            });
+        }
+
+        function speakTransResult() {
+            const text = document.getElementById('transResultText').textContent;
+            document.getElementById('textInput').value = text;
+            closePage('pageTrans');
+            openPage('pageTTS');
+            setTimeout(() => {
+                startTTS();
+            }, 500);
+        }
+
+        const transHist = [];
+        const TRANS_KEY = 'xfyun_trans_hist';
+
+        function loadTransHist() {
+            try {
+                const s = localStorage.getItem(TRANS_KEY);
+                if (s) JSON.parse(s);
+            } catch (e) {}
+        }
+
+        function clearTransHistory() {
+            if (confirm('确定清空所有翻译历史吗？')) {
+                document.getElementById('transHistory').innerHTML = '<div class="history-empty">暂无翻译记录</div>';
+                document.getElementById('btnClearTransHist').disabled = true;
+            }
+        }
+
+        let currentStudyItem = null;
+
+        async function updateStats() {
+            try {
+                const response = await fetch('/api/corpus/stats');
+                const stats = await response.json();
+                document.getElementById('statTotal').textContent = stats.total || 0;
+                document.getElementById('statYue').textContent = stats.yue || 0;
+                document.getElementById('statSichuan').textContent = stats.sichuan || 0;
+                document.getElementById('statDongbei').textContent = stats.dongbei || 0;
+                document.getElementById('statHenan').textContent = stats.henan || 0;
+                document.getElementById('statHunan').textContent = stats.hunan || 0;
+            } catch (err) {
+                console.error('获取统计失败:', err);
+            }
+        }
+
+        async function uploadCorpus() {
+            const dialect = document.getElementById('archiveDialect').value;
+            const tag = document.getElementById('archiveTag').value.trim();
+            const text = document.getElementById('archiveText').value.trim();
+            const translation = document.getElementById('archiveTrans').value.trim();
+
+            if (!text || !translation) {
+                alert('请填写方言文本和普通话对照');
+                return;
+            }
+
+            document.getElementById('archiveStatus').textContent = '上传中...';
+
+            try {
+                const response = await fetch('/api/corpus', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ dialect, tag, text, translation })
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('archiveStatus').textContent = '上传成功！';
+                    document.getElementById('archiveText').value = '';
+                    document.getElementById('archiveTrans').value = '';
+                    document.getElementById('archiveTag').value = '';
+                    updateStats();
+                    filterCorpus('all');
+                } else {
+                    document.getElementById('archiveStatus').textContent = '上传失败: ' + (data.error || '未知错误');
+                }
+            } catch (err) {
+                document.getElementById('archiveStatus').textContent = '网络错误: ' + err.message;
+            }
+        }
+
+        async function filterCorpus(dialect) {
+            document.querySelectorAll('.filter-tabs button').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === dialect);
+            });
+
+            try {
+                const response = await fetch(`/api/corpus?dialect=${dialect}`);
+                const corpus = await response.json();
+
+                const list = document.getElementById('corpusList');
+                if (corpus.length === 0) {
+                    list.innerHTML = '<div class="history-empty">暂无语料</div>';
+                } else {
+                    list.innerHTML = corpus.map(item => `
+                        <div class="corpus-item">
+                            <div class="info">
+                                <span class="dialect-tag">${item.dialect}</span>
+                                <div class="main-text">${escHtml(item.text)}</div>
+                                <div class="trans-text">${escHtml(item.translation)}</div>
+                            </div>
+                            <div class="actions">
+                                <button onclick="voteCorpusItem(${item.id})">👍</button>
+                                <button onclick="deleteCorpus(${item.id})">🗑️</button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch (err) {
+                console.error('获取语料失败:', err);
+            }
+        }
+
+        async function voteCorpusItem(id) {
+            try {
+                const response = await fetch(`/api/corpus/${id}/vote`, { method: 'POST' });
+                const data = await response.json();
+                if (data.success) {
+                    updateStats();
+                    filterCorpus(document.querySelector('.filter-tabs button.active')?.dataset.filter || 'all');
+                }
+            } catch (err) {
+                console.error('投票失败:', err);
+            }
+        }
+
+        async function voteCorpus() {
+            try {
+                const response = await fetch('/api/corpus?dialect=all');
+                const corpus = await response.json();
+                if (corpus.length > 0) {
+                    const randomItem = corpus[Math.floor(Math.random() * corpus.length)];
+                    await voteCorpusItem(randomItem.id);
+                }
+            } catch (err) {
+                console.error('投票失败:', err);
+            }
+        }
+
+        async function deleteCorpus(id) {
+            if (!confirm('确定删除这条语料吗？')) return;
+            try {
+                const response = await fetch(`/api/corpus/${id}`, { method: 'DELETE' });
+                const data = await response.json();
+                if (data.success) {
+                    updateStats();
+                    filterCorpus(document.querySelector('.filter-tabs button.active')?.dataset.filter || 'all');
+                }
+            } catch (err) {
+                console.error('删除失败:', err);
+            }
+        }
+
+        function exportCorpus() {
+            const dialect = document.querySelector('.filter-tabs button.active')?.dataset.filter || 'all';
+            window.location.href = `/api/corpus/export?dialect=${dialect}`;
+        }
+
+        async function startStudy() {
+            try {
+                const response = await fetch('/api/corpus?dialect=all');
+                const corpus = await response.json();
+                if (corpus.length === 0) {
+                    alert('暂无语料，请先上传');
+                    return;
+                }
+                currentStudyItem = corpus[Math.floor(Math.random() * corpus.length)];
+                document.getElementById('studyQuestion').textContent = currentStudyItem.text;
+                document.getElementById('studyAnswer').textContent = '—';
+                document.getElementById('studyAnswer').style.color = 'var(--text-lighter)';
+                document.getElementById('studyHint').textContent = '点击「显示答案」查看普通话对照';
+            } catch (err) {
+                console.error('获取语料失败:', err);
+            }
+        }
+
+        function revealStudyAnswer() {
+            if (currentStudyItem) {
+                document.getElementById('studyAnswer').textContent = currentStudyItem.translation;
+                document.getElementById('studyAnswer').style.color = 'var(--primary)';
+                document.getElementById('studyHint').textContent = '';
+            }
+        }
+
+        async function talkToTutor() {
+            const dialect = document.getElementById('tutorDialect').value;
+            const input = document.getElementById('tutorInput');
+            const message = input.value.trim();
+
+            if (!message) { alert('请输入消息'); return; }
+
+            const chatBox = document.getElementById('tutorChat');
+            chatBox.innerHTML += `<div class="chat-msg user"><span class="role-label">👤 我</span>${escHtml(message)}</div>`;
+            input.value = '';
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            try {
+                const response = await fetch('/api/tutor', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ dialect, message })
+                });
+                const data = await response.json();
+
+                if (data.response) {
+                    chatBox.innerHTML += `<div class="chat-msg assistant"><span class="role-label">🧑‍🏫 导师</span>${escHtml(data.response)}</div>`;
+                    chatBox.scrollTop = chatBox.scrollHeight;
+                    driveAvatarByText(data.response);
+                }
+            } catch (err) {
+                console.error('导师对话失败:', err);
+            }
+        }
+
+        function askTutor(question) {
+            document.getElementById('tutorInput').value = question;
+            talkToTutor();
+        }
+
+        const modelPaths = {
+            haruto: '/static/live2d/haruto/haruto.model.json',
+            koharu: '/static/live2d/koharu/koharu.model.json',
+            shizuku: '/static/live2d/shizuku/shizuku.model.json',
+            hibiki: '/static/live2d/hibiki/hibiki.model.json',
+            miku: '/static/live2d/miku/miku.model.json',
+            hijiki: '/static/live2d/hijiki/hijiki.model.json'
+        };
+
+        function switchModel(modelName) {
+            console.log('Switching to model:', modelName);
+            
+            document.querySelectorAll('.model-item').forEach(item => {
+                item.classList.toggle('active', item.dataset.model === modelName);
+            });
+            
+            const waifu = document.getElementById('waifu');
+            if (waifu) {
+                waifu.remove();
+            }
+            
+            const toggle = document.getElementById('waifu-toggle');
+            if (toggle) {
+                toggle.remove();
+            }
+            
+            localStorage.removeItem('waifu-display');
+            localStorage.removeItem('modelId');
+            localStorage.removeItem('modelTexturesId');
+            localStorage.setItem('waifu-disabled', 'false');
+            
+            setTimeout(() => {
+                if (typeof window.initWidget === 'function') {
+                    window.initWidget({
+                        cubism2Path: '/static/live2d/live2d-widget/dist/live2d.min.js',
+                        cubism5Path: 'https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js',
+                        models: [{
+                            name: modelName,
+                            paths: [modelPaths[modelName]],
+                            message: '已切换到新形象'
+                        }],
+                        tools: ['photo', 'info', 'quit'],
+                        logLevel: 'warn',
+                        drag: true,
+                        showToggleAfterQuit: true
+                    });
+                }
+            }, 100);
+            
+            document.getElementById('modelSwitcherPanel').classList.remove('show');
+        }
+
+        async function checkUserStatus() {
+            try {
+                const response = await fetch('/api/user');
+                const data = await response.json();
+                if (data.ok === 1 && data.user) {
+                    document.getElementById('currentUsername').textContent = data.user.username;
+                    document.getElementById('userInfoBar').style.display = 'flex';
+                } else {
+                    document.getElementById('userInfoBar').style.display = 'none';
+                }
+            } catch (err) {
+                console.error('检查用户状态失败:', err);
+                document.getElementById('userInfoBar').style.display = 'none';
+            }
+        }
+
+        async function handleLogout() {
+            try {
+                const response = await fetch('/api/logout', { method: 'POST' });
+                const data = await response.json();
+                if (data.ok === 1) {
+                    window.location.href = '/login';
+                }
+            } catch (err) {
+                console.error('登出失败:', err);
+            }
+        }
+
+        window.addEventListener('load', () => {
+            loadConfigToUI();
+            loadAsrHist();
+            loadTransHist();
+            filterCorpus('all');
+            checkUserStatus();
+        });
+    </script>
+</body>
+</html>

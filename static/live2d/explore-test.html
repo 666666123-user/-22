@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>Live2D Explore Test</title>
+    <style>
+        body { margin: 0; padding: 20px; background: #f0f4ff; font-family: monospace; }
+        #log { white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <h1>Live2D Explore Test</h1>
+    <div id="log"></div>
+    
+    <script src="/static/live2d/live2d-widget/dist/live2d.min.js"></script>
+    <script>
+        function log(msg) {
+            document.getElementById('log').innerHTML += msg + '\n';
+            console.log(msg);
+        }
+        
+        log('=== Live2D Object Exploration ===');
+        log('typeof Live2D:', typeof Live2D);
+        log('Live2D:', Live2D);
+        log('Live2D.toString():', Live2D.toString());
+        
+        if (typeof Live2D === 'function') {
+            log('\n=== Function Properties ===');
+            log('Live2D.prototype:', Live2D.prototype);
+            log('Live2D.prototype.constructor:', Live2D.prototype.constructor);
+            
+            log('\n=== Object.keys(Live2D) ===');
+            const keys = Object.keys(Live2D);
+            log('keys:', keys);
+            
+            log('\n=== Live2D Properties ===');
+            for (const key of keys) {
+                try {
+                    log(key + ': ', Live2D[key]);
+                } catch (e) {
+                    log(key + ': ERROR - ' + e.message);
+                }
+            }
+            
+            log('\n=== Live2D() call result ===');
+            try {
+                const result = Live2D();
+                log('result:', result);
+            } catch (e) {
+                log('Live2D() error:', e.message);
+            }
+            
+            log('\n=== Live2D.init() ===');
+            try {
+                Live2D.init();
+                log('Live2D.init() succeeded');
+                
+                log('\n=== After Live2D.init() ===');
+                const keys2 = Object.keys(Live2D);
+                log('keys after init:', keys2);
+                
+                for (const key of keys2) {
+                    try {
+                        log(key + ': ', Live2D[key]);
+                    } catch (e) {
+                        log(key + ': ERROR - ' + e.message);
+                    }
+                }
+                
+            } catch (e) {
+                log('Live2D.init() error:', e.message);
+            }
+        }
+        
+        log('\n=== window objects ===');
+        const windowKeys = Object.keys(window).filter(k => k.toLowerCase().includes('live'));
+        log('keys with live:', windowKeys);
+        for (const key of windowKeys) {
+            log(key + ': ', typeof window[key]);
+        }
+        
+        log('\n=== Done ===');
+    </script>
+</body>
+</html>

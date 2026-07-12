@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>Live2D Test</title>
+    <link rel="stylesheet" href="/static/live2d/live2d-widget/dist/waifu.css">
+</head>
+<body>
+    <h1>Live2D Test Page</h1>
+    <div id="log"></div>
+    
+    <script type="module">
+        function log(msg) {
+            document.getElementById('log').innerHTML += '<p>' + msg + '</p>';
+            console.log(msg);
+        }
+        
+        log('Loading waifu-tips.js...');
+        import('/static/live2d/live2d-widget/dist/waifu-tips.js').then(() => {
+            log('waifu-tips.js loaded successfully');
+            log('window.initWidget type: ' + typeof window.initWidget);
+            
+            if (typeof window.initWidget === 'function') {
+                log('Calling initWidget...');
+                window.initWidget({
+                    waifuPath: '/static/live2d/live2d-widget/dist/waifu-tips.json',
+                    cdnPath: '/static/live2d/',
+                    cubism2Path: '/static/live2d/live2d-widget/dist/live2d.min.js',
+                    cubism5Path: 'https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js',
+                    model: { jsonPath: '/static/live2d/miku/miku.model.json' },
+                    tools: ['switch-model', 'photo', 'info', 'quit'],
+                    logLevel: 'trace',
+                    drag: true
+                });
+                log('initWidget called successfully');
+            } else {
+                log('ERROR: window.initWidget is NOT a function');
+                log('window.initWidget value: ' + window.initWidget);
+            }
+        }).catch(err => {
+            log('ERROR: Failed to load waifu-tips.js: ' + err.message);
+            console.error(err);
+        });
+    </script>
+</body>
+</html>

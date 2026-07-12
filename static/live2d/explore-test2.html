@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>Live2D Explore Test 2</title>
+    <style>
+        body { margin: 0; padding: 20px; background: #f0f4ff; font-family: monospace; }
+        #log { white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <h1>Live2D Explore Test 2</h1>
+    <div id="log"></div>
+    
+    <script src="/static/live2d/live2d-widget/dist/live2d.min.js"></script>
+    <script>
+        function log(msg) {
+            document.getElementById('log').innerHTML += msg + '\n';
+            console.log(msg);
+        }
+        
+        log('=== Live2D.Live2DModelWebGL Exploration ===');
+        
+        Live2D.init();
+        
+        log('Live2D.Live2DModelWebGL:', Live2D.Live2DModelWebGL);
+        log('typeof:', typeof Live2D.Live2DModelWebGL);
+        
+        if (Live2D.Live2DModelWebGL) {
+            log('\n=== Live2D.Live2DModelWebGL properties ===');
+            for (const key of Object.keys(Live2D.Live2DModelWebGL)) {
+                log(key + ': ', Live2D.Live2DModelWebGL[key]);
+            }
+            
+            log('\n=== Live2D.Live2DModelWebGL.prototype ===');
+            if (Live2D.Live2DModelWebGL.prototype) {
+                for (const key of Object.keys(Live2D.Live2DModelWebGL.prototype)) {
+                    log(key + ': ', typeof Live2D.Live2DModelWebGL.prototype[key]);
+                }
+            }
+            
+            log('\n=== Trying new Live2DModelWebGL() ===');
+            try {
+                const model = new Live2D.Live2DModelWebGL();
+                log('new succeeded:', model);
+            } catch (e) {
+                log('new error:', e.message);
+            }
+            
+            log('\n=== Trying Live2DModelWebGL.loadModel() ===');
+            try {
+                const result = Live2D.Live2DModelWebGL.loadModel();
+                log('loadModel() without args:', result);
+            } catch (e) {
+                log('loadModel() error:', e.message);
+            }
+        }
+        
+        log('\n=== Done ===');
+    </script>
+</body>
+</html>
